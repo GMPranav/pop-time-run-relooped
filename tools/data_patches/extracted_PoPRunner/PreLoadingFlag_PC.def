@@ -1,0 +1,31 @@
+PLATFORM = "PC"
+
+Module
+{	
+	-- Module dependencies
+	ModuleDependencies =
+	{
+		"CosmosOverrides/LoadAllOverrides.def",
+		"CosmosOverrides/PakGeeaText.def",
+		
+		"_DeviceParameters/_DeviceParameters.def",
+		"PoPRunner/DeviceParameters/DeviceParameters.def",
+		
+		--For DLC
+		"_ExtendedStorage/_ExtendedStorage.def",
+		"_Http/_Http.def",
+	},
+
+	CodeFiles =
+	{
+		ModuleDefDir "PreLoad/PC",
+		ModuleDefDir "PreLoad/DLC",
+		ModuleDefDir "Code/Settings",
+	},
+
+	-- Process
+	ProcessesToLaunch =
+	{
+		"PreLoadSettings",
+	},
+}

@@ -1,0 +1,116 @@
+# textpatch v1
+# base-sha256: dd9b9aef8abf65a202968db9ef84dd9d6c15fdefd9cb5a66e613aea9c7df0ff4
+# target-sha256: 9bcad041d4b0b2c5dc50462ab55e04cb8d8ed681a3892946a3f2c3b0bca62623
+@@ -4,6 +4,37 @@
+ --! When created, every "touch" is linked (or not) to the button below in a certain way that is defined by the functions
+ --! of this Class.
+ Annotate { "PakGUILayer", Browsable = true, Category = "GUI" }
++-- The HUD layers (see Renderer_IsHudLayer) are drawn over the whole window with their widgets anchored to its edges: a touch is turned into the
++-- place of the widget under it (height and, on a wide window, width).  The other layers see the touch as it is, except the side menu's own layer
++-- (the menu is anchored to the left edge with its whole body).
++local function isSideMenuLayer(layer)
++	local known = rawget(layer, "__isSideMenu")
++	if known == nil then
++		known = false
++		for _, b in pairs(layer.GUIButtons or {}) do
++			if rawget(b, "Id") == "MenuButton" then known = true break end
++		end
++		if known then rawset(layer, "__isSideMenu", true) end
++	end
++	return known
++end
++local function hudTouchPos(layer, p)
++	if p then
++		local cam = layer.GUICamera2D
++		local flag = cam and cam.VisibilityFlag
++		if flag then
++			if flag == "CommonMiddleLayer" and isSideMenuLayer(layer) then flag = "CommonMiddleLayer:side" end
++			if __Host_HudTouchPos then
++				local x, y = __Host_HudTouchPos(flag, p.x, p.y)
++				return Vector2(x, y)
++			elseif __Host_HudTouchY then
++				return Vector2(p.x, __Host_HudTouchY(flag, p.y))
++			end
++		end
++	end
++	return p
++end
++
+ Class
+ {
+ 	-----------------------------------------------------------------------------
+@@ -118,7 +149,7 @@
+ 		local minDepth = math.huge
+ 		local maxPriority = -math.huge
+ 		for key, button in pairs(o.GUIButtons) do
+-			if not button.IsDestroyed and button.IsEnabled and button:ContainsPosition( touch.Position2D ) then
++			if not button.IsDestroyed and button.IsEnabled and button:ContainsPosition( hudTouchPos( o, touch.Position2D ) ) then
+ 				if button.InputPriority and button.InputPriority > maxPriority then
+ 					buttonTouched = button
+ 					maxPriority = button.InputPriority
+@@ -138,7 +169,7 @@
+ 		local elemTouched = nil
+ 		local minDepth = math.huge
+ 		for key, elem in pairs(o.GUIElements) do
+-			if not elem.IsDestroyed and elem:ContainsPosition( touch.Position2D ) then
++			if not elem.IsDestroyed and elem:ContainsPosition( hudTouchPos( o, touch.Position2D ) ) then
+ 				if elem.Depth < minDepth then
+ 					elemTouched = elem
+ 					minDepth = elem.Depth
+@@ -183,6 +214,10 @@
+ 		end
+ 		
+ 		local buttonPressed = o:_GetButtonUnderTouch( touch )
++		print(string.format("[TOUCH_PRESS] Layer=%s pos=(%.3f, %.3f) btn=%s",
++			tostring(o.Name or o.ClassName),
++			touch.Position2D and touch.Position2D.x or 0, touch.Position2D and touch.Position2D.y or 0,
++			tostring(buttonPressed and (buttonPressed.Id or buttonPressed.ClassName))))
+ 		if buttonPressed and not buttonPressed.InUse then
+ 			o._TouchButtonMap[ touch.Id ] = buttonPressed
+ 			buttonPressed:Lock()
+@@ -199,7 +234,7 @@
+ 		-- if not o.Enabled then do return end end --not needed since the test has beeen done in OnTouchPressed
+ 		if o._TouchButtonMap[ touch.Id ] then
+ 			if o._TouchButtonMap[ touch.Id ].StrictRelease then
+-				if o._TouchButtonMap[ touch.Id ]:ContainsPosition( touch.Position2D ) then
++				if o._TouchButtonMap[ touch.Id ]:ContainsPosition( hudTouchPos( o, touch.Position2D ) ) then
+ 					if not o._TouchButtonMap[ touch.Id ].IsHeld then
+ 						o._TouchButtonMap[ touch.Id ]:OnButtonHeldIn()
+ 					end
+@@ -209,7 +244,7 @@
+ 					end
+ 				end
+ 			else
+-				if not o._TouchButtonMap[ touch.Id ]:ContainsPosition( touch.Position2D ) then
++				if not o._TouchButtonMap[ touch.Id ]:ContainsPosition( hudTouchPos( o, touch.Position2D ) ) then
+ 					o._TouchButtonMap[ touch.Id ]:Free()
+ 					o._TouchButtonMap[ touch.Id ]:OnButtonReleased()
+ 					o:OnTouchPressed(touch) -- <= is that correct ?
+@@ -227,14 +262,20 @@
+ 		-- if not o.Enabled then do return end end -- no need since before the OnTouchReleased, the OnTouchPressed has been called
+ 		
+ 		if o._TouchButtonMap[ touch.Id ] then
+-			o._TouchButtonMap[ touch.Id ]:Free()
+-			if o._TouchButtonMap[ touch.Id ]:ContainsPosition( touch.Position2D ) then
+-				o._TouchButtonMap[ touch.Id ]:OnButtonReleased()
++			local btn = o._TouchButtonMap[ touch.Id ]
++			btn:Free()
++			local inside = btn:ContainsPosition( hudTouchPos( o, touch.Position2D ) )
++			print(string.format("[TOUCH_RELEASE] Layer=%s pos=(%.3f, %.3f) btn=%s inside=%s",
++				tostring(o.Name or o.ClassName),
++				touch.Position2D and touch.Position2D.x or 0, touch.Position2D and touch.Position2D.y or 0,
++				tostring(btn.Id or btn.ClassName), tostring(inside)))
++			if inside then
++				btn:OnButtonReleased()
+ 			else
+-				if o._TouchButtonMap[ touch.Id ].IsHeld then
+-					o._TouchButtonMap[ touch.Id ]:OnButtonHeldOut()
+-				end
+-				o._TouchButtonMap[ touch.Id ]:OnButtonReleasedOut()
++				if btn.IsHeld then
++					btn:OnButtonHeldOut()
++				end
++				btn:OnButtonReleasedOut()
+ 			end
+ 			o._TouchButtonMap[ touch.Id ] = nil
+ 		else

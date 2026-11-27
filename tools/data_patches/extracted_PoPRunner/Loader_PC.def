@@ -1,0 +1,38 @@
+Module
+{
+	ModuleDependencies =
+	{
+		"_Framework/_Framework_Common.def",
+		"_Framework/_Framework_GameInit.def",
+		
+		"_VideoPlayer/_VideoPlayer.def",
+	},
+
+	Services =
+	{
+	},
+
+	CodeFiles =
+	{
+		ModuleDefDir "GameInit/Common",
+		ModuleDefDir "GameInit/PC",
+	},
+	
+	MediaFolders =
+	{
+		ModuleDefDir "Media/Graph/Common",
+		ModuleDefDir "Media/Graph/iOS",
+		ModuleDefDir "Media/Graph/TEXTURES_iOS",			{LoadedTypes = {"GeeaTexture"}},
+		ModuleDefDir "Media/UI__Preload/FILES/Fonts",		{LoadedTypes = {"File"}},
+	},
+	
+	ProcessesToLaunch =
+	{
+		"GameInit_Process",
+		{
+			GameParameters = {
+				ScreenSize = Vector2(640, 1136),
+			},
+		},
+	},
+}

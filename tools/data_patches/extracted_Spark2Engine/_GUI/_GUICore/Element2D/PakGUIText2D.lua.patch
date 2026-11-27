@@ -1,0 +1,13 @@
+# textpatch v1
+# base-sha256: 38d3016663b2709af58dd151aba8b25cf3c3f76bd46079620468bd3521b44396
+# target-sha256: f2dfb771e31caa410a623ea22667a1fd0e93c862eb6d852fca06d7dc4df28fe4
+@@ -63,6 +63,9 @@
+ 	OnCreateAfterSubEntities = function(o)
+ 		o.TextMesh.DepthFunc = "Always"
+ 		o.TextMesh.DepthWrite = false
++		if o.VisibilityFlags then
++			o.TextMesh.VisibilityFlags = o.VisibilityFlags
++		end
+ 
+ 		local screenSize = o.CurrentScreenSize
+ 		local pixelTextSize = o:GetTextSize() * o.CoefScreenAspectRatio * o.CoefScreenSizeRescaling

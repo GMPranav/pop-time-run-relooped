@@ -1,0 +1,40 @@
+# textpatch v1
+# base-sha256: 30a8843f020267916bdd017515891fab922dfed96baa559a15288f049ca0ee05
+# target-sha256: cc2201cca5cd816a4605e7ed1e0d60f9d8af69e632b16388bba7a4d4b8fa3542
+@@ -248,19 +248,30 @@
+ 			end
+ 		end
+ 		
++		local className = rawget(o, "ClassName") or "[UnNamed]"
+ 		for k in pairs(o) do
+ 			rawset(o, k, nil)
+ 		end
+ 
+-		local className = o.ClassName or "[UnNamed]"
++		local s_dummy_callable = function() end
++		local s_dummy_obj = setmetatable({}, {
++			__index = function(t, k)
++				if k == "x" or k == "y" or k == "z" or k == "w" then return 0 end
++				return s_dummy_callable
++			end,
++			__call = s_dummy_callable
++		})
++
+ 		local destroyedMetatable = {
+-			__index = function()
+-				LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
++			__index = function(t, k)
++				if k == "IsDestroyed" then return true end
++				if k == "Position" or k == "TargetPosition" or k == "Scale" or k == "OriginPos" then return Vector3_Zero end
++				if k == "Orientation" then return Quaternion_Identity end
++				if k == "Visible" or k == "CameraEnabled" or k == "IsEnabled" then return false end
++				return s_dummy_obj
+ 			end,
+ 			
+-			__newindex = function()
+-				LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
+-			end,
++			__newindex = function() end,
+ 		}
+ 		
+ 		setmetatable(o, destroyedMetatable)

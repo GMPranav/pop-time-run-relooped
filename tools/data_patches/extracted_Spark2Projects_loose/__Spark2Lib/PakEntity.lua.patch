@@ -1,0 +1,32 @@
+# textpatch v1
+# base-sha256: a282517923691c9fb4ac8628a5e1b5783ed0882a061a4b8d893eae1d301a5ea7
+# target-sha256: c6d6f6c9b187ff95d817cec2f4c60987c5da55fba0a9d9dff81753d51604f28b
+@@ -257,18 +257,25 @@
+ 			end
+ 		end
+ 		
++		local className = o.ClassName or "[UnNamed]"
++		local warnedDestroyedAccess = false
+ 		for k in pairs(o) do
+ 			rawset(o, k, nil)
+ 		end
+ 
+-		local className = o.ClassName or "[UnNamed]"
+ 		local destroyedMetatable = {
+ 			__index = function()
+-				LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
++				if not warnedDestroyedAccess then
++					warnedDestroyedAccess = true
++					LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
++				end
+ 			end,
+ 			
+ 			__newindex = function()
+-				LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
++				if not warnedDestroyedAccess then
++					warnedDestroyedAccess = true
++					LogError("Trying to access a destroyed entity (ClassName = " .. className .. ")", "Pak Entity")
++				end
+ 			end,
+ 		}
+ 		

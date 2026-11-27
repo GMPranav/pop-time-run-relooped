@@ -1,0 +1,107 @@
+Module
+{
+	ModuleDependencies =
+	{
+		--Common (helpers on all platforms and first loaded shared medias on all platforms)
+		"PoPRunner/Common.def",
+
+		"_MobileSDK/_MobileSDK.def",
+
+		"_Http/_Http.def",
+		
+		"_Magnet/_Magnet.def",
+			
+		"_UbiMobileAuth/_UbiMobileAuth.def",
+
+		"PoPRunner/Launcher.def",
+		
+		--Controls
+		"_iOSInput/_iOSInput.def",
+		"_MouseAndKeyboardTextInput/_MouseAndKeyboardTextInput.def",
+		
+		"_Device/_Device.def",
+
+		"_TouchDispatcher/_TouchDispatcher.def",
+		"AccessoryDisabler/AccessoryDisabler.def",
+
+		"_VariableTreeLoader/_VariableTreeLoader_Release.def",
+
+		-- ***************************************************************
+		-- LOAD MEDIA ASSETS - START
+		-- ***************************************************************
+		-- Misc Common assets to be preloaded
+		"PoPRunner/Media/PRELOAD/AssetData_iOS.def",
+
+		-- Misc assets not to be preloaded
+		"PoPRunner/Media/NO_PRELOAD/AssetData_iOS.def",
+
+		-- Environment common assets
+		"PoPRunner/Media/ENV_COMMON__Preload/AssetData_iOS.def",
+
+		-- Cinematic assets to be preloaded
+		"PoPRunner/Media/CINE__Preload/common/AssetData_iOS.def",
+		"PoPRunner/Media/CINE__Preload/gamestart/AssetData_iOS.def",
+
+		-- Character Assets
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_1/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_2/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_3/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_4/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_5/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_6/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_7/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_8/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_9/AssetData_iOS.def",
+		"PoPRunner/Media/CHARACTER__NoPreload/Char_10/AssetData_iOS.def",
+		
+		-- Character type assets
+		"PoPRunner/Media/CHAR_TYPE__NoPreload/Char_Female/AssetData_iOS.def",
+		"PoPRunner/Media/CHAR_TYPE__NoPreload/Char_Male/AssetData_iOS.def",
+
+		-- Environment-specific assets
+		"PoPRunner/Media/ENV__NoPreload/2D_Cave/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_AltDim/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_Desert/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_Fortune/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_Jungle/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_PalFloat/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_PalOut/AssetData_iOS.def",
+		"PoPRunner/Media/ENV__NoPreload/3D_Skeleton/AssetData_iOS.def",
+
+		-- Shop Characters
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_1/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_2/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_3/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_4/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_5/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_6/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_7/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_8/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_9/AssetData_iOS.def",
+		"PoPRunner/Media/SHOPCHARACTER__NoPreload/Char_10/AssetData_iOS.def",
+		
+		-- UI related assets
+		"PoPRunner/Media/UI__Preload/AssetData_iOS.def",
+		
+		-- Debug assets
+		"PoPRunner/Media/DEBUG/AssetData_iOS.def",
+		-- ***************************************************************
+		-- LOAD MEDIA ASSETS - END
+		-- ***************************************************************
+	},
+
+	Services =
+	{
+		"DeviceManager",
+		"TouchDispatcher",
+		"TouchInputManager",
+		"TouchInputManagerProxy",
+		"KeyboardInputManager",
+		"MouseInputManager",
+	},
+
+	CodeFiles =
+	{
+		ModuleDefDir "Code_PC",
+	},
+}

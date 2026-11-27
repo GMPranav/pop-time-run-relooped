@@ -1,0 +1,44 @@
+# textpatch v1
+# base-sha256: fdd661ba0f9829236c60973dcb700e1ad142c56bc1318218f98f5081ffdc6dd6
+# target-sha256: b6fab9114658723348cd22bd6e8753ee1607eced0a03d94ffc89e02988245271
+@@ -436,11 +436,37 @@
+ 				v = moduleDef._moduleDefDir.."/"..v
+ 			end
+ 			ResourcesLoading_RegisterFolder(v)
++			local luaList = ListCodeFiles(v)
++			local raw_luac  = ResourcesFileAccess_GetFiles(v, luacext,  true) or {}
++			local raw_luac2 = ResourcesFileAccess_GetFiles(v, luacext2, true) or {}
++
++			local luaLookup = {}
++			for _, file in ipairs(luaList) do
++				local stem = file:gsub("\\", "/"):match("([^/]+)%.lua$")
++				if stem then luaLookup[stem] = true end
++			end
++
++			local filtered_luac = {}
++			for _, file in ipairs(raw_luac) do
++				local stem = file:gsub("\\", "/"):match("([^/]+)%.luac$")
++				if not stem or not luaLookup[stem] then
++					table.insert(filtered_luac, file)
++				end
++			end
++
++			local filtered_luac2 = {}
++			for _, file in ipairs(raw_luac2) do
++				local stem = file:gsub("\\", "/"):match("([^/]+)%.luac%d*$")
++				if not stem or not luaLookup[stem] then
++					table.insert(filtered_luac2, file)
++				end
++			end
++
+ 			local codeFiles = {
+ 				folder = v,
+-				lua   = ListCodeFiles(v),
+-				luac  = ResourcesFileAccess_GetFiles(v, luacext,  true) or {},
+-				luac2 = ResourcesFileAccess_GetFiles(v, luacext2, true) or {},
++				lua   = luaList,
++				luac  = filtered_luac,
++				luac2 = filtered_luac2,
+ 			}
+ 			table.insert(moduleDef._CodeFiles, codeFiles)
+ 			for _, file in ipairs(codeFiles.lua) do

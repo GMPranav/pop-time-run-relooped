@@ -1,0 +1,79 @@
+Module
+{	
+	ModuleDependencies =
+	{
+		"_Popup/_Popup.def",
+		"_MoPub/_MoPub.def",
+		"_HasOffers/_HasOffers.def",
+		"PoPRunner/Common.def",
+		"_MenuManager/_MenuManager.def",
+		"_LevelLoader/_LevelLoader.def",
+		"_TouchInput/TouchListeners/TouchListeners.def",
+		"_FlashImporter/_FlashImporter.def",
+
+		-- Helpers
+		"_Tweens/_Tweens.def",
+		"_JSon/_JSon.def",
+		
+		-- Animation
+		"_EdgeAnimation/_EdgeAnimation.def",
+		"CosmosOverrides/AnimationNode.def",
+		
+		-- Physics
+		"_Motion/_Motion.def",
+		"_LevelLoader/_LevelLoader.def",
+		
+		"_AtlasTexture/_AtlasTexture.def",
+		"_AI/_AI.def",
+		"_Cinematic/_Cinematic.def",
+		"_Curves/_Curves.def",
+	},
+
+	Services = 
+	{
+		"MoPubManager",
+		"HasOffersManager",
+		"PopupManager",
+		"MenuManager",
+		"MobileSDK_Analytics",
+		"MobileSDK_SocialManager",
+		"MobileSDK_IAPManager",
+		"MobileSDK_Magnet",
+		"MobileSDK_LocalNotification",
+		"MobileSDK_NetworkManager",
+		"EdgeAnimationManager",
+		"TweenManager",
+		"PhysicsManager",
+		{
+			DebugMode = false,
+			DebugStates = false,
+			DebugContacts = false,
+			DebugOrientations = false,
+			DebugShapes = true,
+			DebugVisibilityFlag = false,
+			UseFixedTimeSlice = false,
+			FixedTimeSlice = 1 / 30,
+			UseCollisionCallback = false,
+			SkipCollisionReports = false,
+		},
+		"AtlasManager",
+		"SpriteAnimationManager",
+		{
+			AnimationDescription = "AnimationDescriptionFile",
+			AnimationDataFiles = {"AnimationData",},
+		},
+		"CinematicManager",
+	},
+
+	CodeFiles = 
+	{
+		ModuleDefDir "Code/Menu",
+		ModuleDefDir "MobileSDK_Cosmos/PC",
+		ModuleDefDir "MobileSDK_Cosmos/Common",
+		ModuleDefDir "Code/Game",
+	},
+	
+	ProcessesToLaunch = {
+		"MainMenuProcess",
+	},
+}

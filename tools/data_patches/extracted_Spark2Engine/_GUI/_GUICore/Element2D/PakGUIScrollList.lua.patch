@@ -1,0 +1,29 @@
+# textpatch v1
+# base-sha256: d1815f508bf603b1e5c14e3e79c1129c444660519de6391f8bd92ef34d82057f
+# target-sha256: dc40c7a224f0dc549f461162da1d4f7815d02189f6e2f42ebaf8f34ccbfe033f
+@@ -149,8 +149,16 @@
+ 	end,
+ 	
+ 	CheckEntitiesToHide = function(o)
++		if not o.Visible then
++			for i = 1, #o._SubEntityList do
++				o._SubEntityList[i]:SetVisible(false)
++			end
++			return
++		end
+ 		if o.TotalElements == 0 then
+-			o.TotalElements = #o._SubEntityList
++			for i = 1, #o._SubEntityList do
++				o._SubEntityList[i]:SetVisible(false)
++			end
+ 			return
+ 		end
+ 		if o.TotalElements < #o._SubEntityList then
+@@ -203,6 +211,7 @@
+ 	
+ 	stop = false,
+ 	OnUpdate = function(o)
++		if not o.Visible then return end
+ 		if o._firstFrame then o:CheckEntitiesToHide() end
+ 		if o.ScissorArea and (o._firstFrame or o.ScissorArea.IsAnimated) then o:ApplyScissorAreaOnChildren() end
+ --		o:ApplyScissorAreaOnChildren()

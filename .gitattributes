@@ -1,0 +1,16 @@
+# Normalise text files to LF in the repository; Windows checkouts may convert on checkout.
+* text=auto
+
+# Never touch binary files
+*.png binary
+*.jpg binary
+*.a binary
+*.dll binary
+*.exe binary
+*.jar binary
+*.ttf binary
+*.mp3 binary
+*.mp4 binary
+
+# Applied by tools/textpatch.py with exact line matching: keep them LF
+*.patch text eol=lf

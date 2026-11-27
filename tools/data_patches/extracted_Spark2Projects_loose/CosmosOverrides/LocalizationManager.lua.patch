@@ -1,0 +1,37 @@
+# textpatch v1
+# base-sha256: 9fafc703fefc8f59c3e939188e3d914277d72a4e676ac29ef91d71c1bedebded
+# target-sha256: fc7a9859975a883bc59dde38537ecaa782a4e6d842e4f03943e6ab62f8c607b5
+@@ -127,10 +127,9 @@
+ 		sectionName = string.gsub(sectionName, "/", "_")
+ 		
+ 		local result = {}
+-		for k,v in pairs(o._Lines) do
+-			if k == sectionName.."_"..lineId then
+-				result = v.AdditionalInfo
+-			end
++		local v = o._Lines[sectionName.."_"..lineId]
++		if v then
++			result = v.AdditionalInfo
+ 		end
+ 		
+ 		return result
+@@ -278,14 +277,12 @@
+ 	_GetRawText = function(o, sectionName, lineId)
+ 		sectionName = string.gsub(sectionName, "/", "_")
+ 		
+-		local text = string.format("?? %s_%s ??", sectionName, lineId)
+-		for k,v in pairs(o._Lines) do
+-			if k == sectionName.."_"..lineId then
+-				text = string.gsub(v.Text,"\\n", "\n")
+-			end
++		-- direct lookup (the keys are unique): the original scanned every line, which is slow with a few thousand lines
++		local v = o._Lines[sectionName.."_"..lineId]
++		if v then
++			return (string.gsub(v.Text,"\\n", "\n"))
+ 		end
+-		
+-		return text
++		return string.format("?? %s_%s ??", sectionName, lineId)
+ 	end,
+ 	
+ 	---------------------------------------------------------------

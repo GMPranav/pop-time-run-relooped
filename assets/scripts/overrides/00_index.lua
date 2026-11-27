@@ -1,0 +1,37 @@
+-- NOTE: the files of this folder are joined in file name order and run as ONE chunk, "engine/overrides" (src/runtime/lua_scripts.h).
+-- A 'local' declared in one file is visible in the files after it (and counts toward the chunk's limit of 200 locals); a global is a global of the whole game.
+-- Name a new local so that it does not hide one of an earlier file.
+--
+-- The port's changes to game classes.  The game scripts run unmodified from their original bytecode; where the
+-- PC port needs different behaviour, the class definition is adjusted here as it is registered (the global
+-- `Class` is wrapped, so a definition is changed before the class system sees it).
+--
+-- Each entry: ClassName -> function(def), where `def` is the table the script passes to Class().
+--
+-- Index of the overrides (each one is explained above it in the Lua, which is split into the class_overrides_*.cpp parts joined in this order):
+-- text, lists, cinematics   PopCommonFontText, PopCharacterScrollList, PopDimensionScrollList, PoPCinematicLoader, GameProcess
+-- less Lua per frame        CoinPoolManager (one matrix per coin), LocalizationManager, MainMenuProcess and SpiralMissionPage (the connection status),
+-- Spartikles / EditableSpartikles, and the pages that keep their Flash content: CharactersShopUpPage, ShopPage,
+-- MenuAchievementPage, MenuOptionsPage, the Endless popups
+-- the engine's timing       TimeManager (slow motion), RenderManagerBase (BeforeRender after the physics), SectionGeneratorBase ([SECTIONS] diagnostics)
+-- the Prince and weapons    Prince, Prince_AttackJump / AttackRoll, AnimationBase, SwordTrail, ShopPrinceWeapon, UI_WeaponCancelButton
+-- soft mods (docs/MODS.md)  StorePrince, UI_CharacterManager, PlayerjourneyManager (UnlockAllSkins), FrictionPopUpManager, MissionManager, FlurryManager,
+-- FacebookLoading, the side menu / top bar helpers (RemoveSocial), WeeklyHuntManager and the Fortune Hunt pages (Weekly Hunt),
+-- ParkourSweetSpot (QuestSweetSpotRings), the global __CarpetFollowFeet (CarpetFollowsFeet, 11_run_effects.lua)
+-- kill streak, quest map    VFXManager and GamePage (the kill streak effects and label), QuestMapNode (the player's marker)
+-- screen fit                the *_tick helpers for the pages pinned to the window's edges, scissor_rings, multiplier_fit_tick
+--
+-- Notes on overrides that have no comment in the Lua source:
+-- PopCharacterScrollList, PopDimensionScrollList   use the scissor guard defined above them (guard_scissor).
+-- GameProcess            after a Reset the transition cinematic's CineCam flag is cleared too (its camera is gone, as in PoPCinematicLoader).
+-- AnimationBase          ChangeAnimation to one of the three attack animations of weapon_for_attack on a model that holds weapons in the hand queues
+-- a check in __WeaponChecks (do the weapons play the matching clip?), made at the start of the next animation update.
+-- Prince_AttackJump / Prince_AttackRoll   only the --log-anims reports of the attack states (log_attack_state).
+-- UI_Hud_NewRewindBar    defined twice: the second definition (scissor rings) calls the first (rewind traces, quiet bar of the bonus dimensions) and adds to it.
+-- StorePrince            the UnlockAllSkins and invite / energy-weapon changes are applied when the shop's character data is made, and again
+-- after every journey check (PlayerjourneyManager), which sets the lock flags again.
+-- QuestReward            when the page is shown as the fortune cards' page (_isFortuneCard) the content of the reward screen itself is switched off.
+-- FortuneHuntMainPage / FortuneHuntPausePage   the subtitle (CurrentScoreText) is moved up by 0.02 once, after the Flash layout is loaded.
+-- UI_MainMenu_WeeklyHuntButton   opening the Weekly Hunt: the random numbers are seeded from the week (the artefact targets of a week stay the
+-- same), the local Monday is the week's start when the save has none, and the hunt is shown if it is unlocked and its
+-- start can be loaded; otherwise the original method runs.

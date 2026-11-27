@@ -1,0 +1,33 @@
+# textpatch v1
+# base-sha256: a1f4c5bc2646dc2d19dab4205372244f7e5bc7488ef52ced6ca91f34d348bf2b
+# target-sha256: 172742f786d81f93db748f4ccbe1c8b58cee267f32c1d3b731799857b386e8ef
+@@ -149,6 +149,7 @@
+ 	BeforeRender = function(o)
+ 		if o._IsUpdateMeshPending then
+ 			o:_UpdateMesh()
++			o._IsUpdateMeshPending = false
+ 		end
+ 	end,
+ 
+@@ -209,6 +210,9 @@
+ 					o.TextMesh.Mesh = mesh
+ 					o.__HasText = true
+ 					o.TextMesh.Visible = o.Visible
++					if o.VisibilityFlags then
++						o.TextMesh.VisibilityFlags = o.VisibilityFlags
++					end
+ 				else
+ 					o.TextMesh.Visible = false
+ 					o.__HasText = false
+@@ -312,6 +316,11 @@
+ 				if o.OnTextChange then
+ 					o:OnTextChange()
+ 				end
++
++				if o.TextMesh then
++					o:_UpdateMesh()
++					o._IsUpdateMeshPending = false
++				end
+ 			end
+ 		end,
+ 		Get = function(o)

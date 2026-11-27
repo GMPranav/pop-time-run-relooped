@@ -1,0 +1,28 @@
+# textpatch v1
+# base-sha256: 0a0b95f5ee36f82dff7fb2671531658a008654c8639bbb6882416cf0277203b8
+# target-sha256: b335fab47a0b6e57d4ddf61d30b652cd6d07b074542be0fe278b30449581aac7
+@@ -59,6 +59,24 @@
+ 	---------------------------------------------------------------
+ 	Override("_UpdateWorldPosition", function(o)
+ 		local parent = o.ParentTransform
++		-- (port) Without rotations the vectors and matrices below are plain sums and products: the same values come out of a few
++		-- additions and multiplications, without the dozen temporary tables per element and per move (a scrolled list moves hundreds).
++		if parent then
++			local po, lo = parent.Orientation, o._LocalOrientation
++			if po and lo and po.x == 0 and po.y == 0 and po.z == 0 and po.w == 1 and lo.x == 0 and lo.y == 0 and lo.z == 0 and lo.w == 1 then
++				local pp, lp, cp, pv, sc, an, ps = parent.Position, o._LocalPosition, o.CoefPosition, o._PivotPosition, o.Scale, o._AnchorPosition, parent.Scale
++				local px = (lp.x * cp.x + (-pv.x * sc.x) / 2 + (an.x * ps.x) / 2) + pp.x
++				local py = ((o.LocalDepth or 0) * cp.y + (-pv.y * sc.y) / 2 + (an.y * ps.y) / 2) + (parent.Depth or 0)
++				local pz = (lp.z * cp.z + (-pv.z * sc.z) / 2 + (an.z * ps.z) / 2) + pp.z
++				o._Position = Vector3(px, py, pz)
++				o._Position2D = Vector2(px / cp.x + (pv.x * sc.x) / 2, pz / cp.z + (pv.z * sc.z) / 2)
++				local onPositionChange = o.OnPositionChange
++				if onPositionChange then
++					onPositionChange(o, o._Position)
++				end
++				return
++			end
++		end
+ 		--Child world Position from parent + offset at anchor point
+ 		--private _Position is called so that we don't recompute LocalPosition
+ 		--done after scale for proper pivot

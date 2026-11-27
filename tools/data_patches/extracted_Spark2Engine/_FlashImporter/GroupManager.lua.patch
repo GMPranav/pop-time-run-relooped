@@ -1,0 +1,106 @@
+# textpatch v1
+# base-sha256: 8a6124da8b55392a6d8831cfac92fd99d5978dd879a68de7b2f0575819492568
+# target-sha256: d318d7c38da80f30de9f552b4c3142756a22afb6ae9dbb49eca78d341f4ece90
+@@ -105,49 +105,54 @@
+ 		for modelName, modelValues in pairs(o.instanceTable) do
+ 			for name, currentEntity in pairs(o.modelEntitiesTable) do
+ 				for i = 1, #modelValues do
+-					local currentChild = modelValues[i]:GetEntity(name)
++					-- (cheap checks first: most groups have no scissor, and the child lookup is not free)
++					local groupScissor = modelValues[i].Scissor
++					local currentChild = groupScissor and groupScissor.Position and groupScissor.Scale and modelValues[i]:GetEntity(name)
+ 					if currentChild and currentChild.Visible then
+-						-- if inside the mask
+-						local insideBigMask = false
+-						if currentChild.CenterPosition2D.y < modelValues[i].Scissor.Position.y + modelValues[i].Scissor.Scale.y * 0.5
+-						and currentChild.CenterPosition2D.y - currentChild.Scale2D.y*0.5 > modelValues[i].Scissor.Position.y - modelValues[i].Scissor.Scale.y then
+-							insideBigMask = true
+-						end
+-						
+-						-- if the entity already has a Mask, we merge the Big Mask with its mask
+-						if currentEntity.Mask and currentEntity.Mask ~= "" then--and insideBigMask then
+-							local maskEntity = modelValues[i]:GetEntity(currentEntity.Mask)
+-							
+-							local scissorScale = maskEntity.Scale2D * 0.5
+-							local scissorPos = maskEntity.CenterPosition2D
+-							local bigMaskPos = modelValues[i].Scissor.Position
+-							local bigMaskScale = modelValues[i].Scissor.Scale
+-							-- default mask is the one of the entity
+-							local minScale = Vector2(Min(scissorScale.x, bigMaskScale.x),Min(scissorScale.y, bigMaskScale.y))
+-							
+-							-- we crop the mask if it is outside the big mask
+-							local upRightOffset = (bigMaskPos + bigMaskScale) - (scissorPos + scissorScale)
+-							local downLeftOffset = (bigMaskPos - bigMaskScale) - (scissorPos - scissorScale)
+-							
+-							local axis = Vector2_Zero
+-							if currentEntity.Position2D.x == currentEntity.PreviousPosition2D.x then
+-								axis = Vector2(0,1)
+-							elseif currentEntity.Position2D.y == currentEntity.PreviousPosition2D.y then
+-								axis = Vector2(1,0)
++						if modelValues[i].Scissor and modelValues[i].Scissor.Position and modelValues[i].Scissor.Scale then
++							-- if inside the mask
++							local insideBigMask = false
++							if currentChild.CenterPosition2D.y < modelValues[i].Scissor.Position.y + modelValues[i].Scissor.Scale.y * 0.5
++							and currentChild.CenterPosition2D.y - currentChild.Scale2D.y*0.5 > modelValues[i].Scissor.Position.y - modelValues[i].Scissor.Scale.y then
++								insideBigMask = true
+ 							end
+ 							
+-							if upRightOffset.y < 0 or upRightOffset.x < 0 then
+-								currentChild.Scissor = {Position = scissorPos + upRightOffset * 0.5 * axis, Scale = minScale + upRightOffset * 0.5 * axis}
+-							elseif downLeftOffset.y > 0 or downLeftOffset.x > 0 then
+-								currentChild.Scissor = {Position = scissorPos + downLeftOffset * 0.5 * axis, Scale = minScale - downLeftOffset * 0.5 * axis}
++							-- if the entity already has a Mask, we merge the Big Mask with its mask
++							if currentEntity.Mask and currentEntity.Mask ~= "" then--and insideBigMask then
++								local maskEntity = modelValues[i]:GetEntity(currentEntity.Mask)
++								if maskEntity and maskEntity.Scale2D and maskEntity.CenterPosition2D then
++									local scissorScale = maskEntity.Scale2D * 0.5
++									local scissorPos = maskEntity.CenterPosition2D
++									local bigMaskPos = modelValues[i].Scissor.Position
++									local bigMaskScale = modelValues[i].Scissor.Scale
++									-- default mask is the one of the entity
++									local minScale = Vector2(Min(scissorScale.x, bigMaskScale.x),Min(scissorScale.y, bigMaskScale.y))
++									
++									-- we crop the mask if it is outside the big mask
++									local upRightOffset = (bigMaskPos + bigMaskScale) - (scissorPos + scissorScale)
++									local downLeftOffset = (bigMaskPos - bigMaskScale) - (scissorPos - scissorScale)
++									
++									local axis = Vector2_Zero
++									if currentEntity.Position2D.x == currentEntity.PreviousPosition2D.x then
++										axis = Vector2(0,1)
++									elseif currentEntity.Position2D.y == currentEntity.PreviousPosition2D.y then
++										axis = Vector2(1,0)
++									end
++									
++									if upRightOffset.y < 0 or upRightOffset.x < 0 then
++										currentChild.Scissor = {Position = scissorPos + upRightOffset * 0.5 * axis, Scale = minScale + upRightOffset * 0.5 * axis}
++									elseif downLeftOffset.y > 0 or downLeftOffset.x > 0 then
++										currentChild.Scissor = {Position = scissorPos + downLeftOffset * 0.5 * axis, Scale = minScale - downLeftOffset * 0.5 * axis}
++									else
++										currentChild.Scissor = {Position = scissorPos, Scale = minScale}
++									end
++								end
+ 							else
+-								currentChild.Scissor = {Position = scissorPos, Scale = minScale}
+-							end
+-						else
+-							if currentChild:HasTag("TagText") and currentChild.TextMesh.Scissor ~= modelValues[i].Scissor then
+-								currentChild.TextMesh.Scissor = modelValues[i].Scissor
+-							elseif currentChild.Scissor ~= modelValues[i].Scissor then
+-								currentChild.Scissor = modelValues[i].Scissor
++								if currentChild:HasTag("TagText") and currentChild.TextMesh.Scissor ~= modelValues[i].Scissor then
++									currentChild.TextMesh.Scissor = modelValues[i].Scissor
++								elseif currentChild.Scissor ~= modelValues[i].Scissor then
++									currentChild.Scissor = modelValues[i].Scissor
++								end
+ 							end
+ 						end
+ 					end
+@@ -190,7 +195,7 @@
+ 							local lGroupScissor = o.flashContent.symbols[instance.containerMaskName].Properties
+ 							o.groupScissor = {Pos = lGroupScissor.CenterPosition2D, Scale = lGroupScissor.Scale2D * 0.5}
+ 						end
+-						if instance.Scissor.Position ~= o.groupScissor.Pos or instance.Scissor.Scale ~= o.groupScissor.Scale then
++						if not instance.Scissor or instance.Scissor.Position ~= o.groupScissor.Pos or instance.Scissor.Scale ~= o.groupScissor.Scale then
+ 							instance.Scissor = {Position = o.groupScissor.Pos, Scale = o.groupScissor.Scale}
+ 						end
+ 					end

@@ -1,0 +1,57 @@
+# textpatch v1
+# base-sha256: 4e8c81ed414de08c8f65f169fae5852ff224e51ee67564d88be249354cfe18fe
+# target-sha256: 7dc1a620e74abeeac1059f0b829795da98c39a6df3c11816809c80be401cd9e1
+@@ -243,7 +243,7 @@
+ 					
+ 					-- Position du symbole = position locale + position du conteneur (si pos conteneur = 0 (la scene par ex), pos symbole = pos globale
+ 					if properties.LocalAnchor and properties.LocalAnchor == o.parentEntity.Id and not o.insideGroup then
+-					-- Si l'entité APPARTIENT A UN GROUPE, sa position est calculée par rapport au groupe
++					-- Si l'entit APPARTIENT A UN GROUPE, sa position est calcule par rapport au groupe
+ 						globalPosition = Vector2(globalPosition.x, globalPosition.y)
+ 					else
+ 						globalPosition = Vector2(globalPosition.x + containerPos.x, globalPosition.y + containerPos.y)
+@@ -255,7 +255,7 @@
+ 				if pivotPos ~= Vector2_Zero then
+ 					local screenRes = MainProcess:GetEntity("TagRenderManager"):GetScreenSize()
+ 					local toFlashRatio = Vector2((flashExtractor.flashResolution[1])/screenRes.x, -((flashExtractor.flashResolution[2])/screenRes.y))
+-					-- Si l'entite a un Anchor, sa position + pivot est gérée lors du AnchorPosition
++					-- Si l'entite a un Anchor, sa position + pivot est gre lors du AnchorPosition
+ 					if firstFrameProperties.Anchor then toFlashRatio = Vector2(1, -1) end
+ 					local entitySize = Vector2(rectangle[3], rectangle[4]) * toFlashRatio
+ 					globalPosition = globalPosition + (entitySize * 0.5 * pivotPos)
+@@ -481,7 +481,7 @@
+ 				end
+ 			end
+ 			
+-			-- Tableau d'animations indexé par noms
++			-- Tableau d'animations index par noms
+ 			-- Callback lorsqu'une anim se termine : 	Entity.Animations["animName"].OnAnimationEnd = function(o)....
+ 			o.Properties.Animations = {}
+ 			for i = 1, #o.animationTable do
+@@ -499,18 +499,21 @@
+ 			end
+ 		end
+ 					
+-		o.Properties.OnButtonReleased = function(o)
++		local flash_OnButtonReleased = function(o, ...)
+ 			if o:HasTag("TagGUICustomWidget2D") then
+ 				if o.InitialPosition ~= false then
+ 					o.Position2D = o.InitialPosition
+ 				end
+ 			end
+ 			local parent = getFlashExtractor(o)
+-			if o.Id and parent.symbols[o.Id] and parent.symbols[o.Id].Properties.OnButtonReleasedTex ~= nil and parent.symbols[o.Id].Properties.OnButtonReleasedTex ~= "" then
++			if parent and o.Id and parent.symbols and parent.symbols[o.Id] and parent.symbols[o.Id].Properties and parent.symbols[o.Id].Properties.OnButtonReleasedTex ~= nil and parent.symbols[o.Id].Properties.OnButtonReleasedTex ~= "" then
+ 				local idleTexture = parent.symbols[o.Id].Properties.OnButtonReleasedTex
+-				o.TextureTransform = parent.symbols[idleTexture].OriginalTextureTransform
+-			end
+-		end
++				if parent.symbols[idleTexture] and parent.symbols[idleTexture].OriginalTextureTransform then
++					o.TextureTransform = parent.symbols[idleTexture].OriginalTextureTransform
++				end
++			end
++		end
++		o.Properties.OnButtonReleased = flash_OnButtonReleased
+ 		
+ 		o.Properties.PreviousPosition2D 		= Vector2_Zero
+ 		o.Properties.PreviousLocalPosition2D 	= Vector2_Zero

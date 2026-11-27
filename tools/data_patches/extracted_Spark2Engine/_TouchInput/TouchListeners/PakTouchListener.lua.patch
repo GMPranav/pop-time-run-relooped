@@ -1,0 +1,24 @@
+# textpatch v1
+# base-sha256: a45ab7b69c86e21659bd6357b8b75af8ec37114cc854f2fb2f83f444c6d040fb
+# target-sha256: 851070d4c9f77df904040fbc5a4c8837f608a704a57ba1c6eabbabfae60fee08
+@@ -124,8 +124,7 @@
+ 		
+ 		for _, event in pairs(touchEvents) do
+ 
+-			-- TODO : Remove this line when TouchInputManagers will give position in screen space
+-			event.PositionScreenSpace = Vector2( event.Position.x * 2 - 1 , (event.Position.y * 2 - 1) * -1 )
++			event.PositionScreenSpace = event.PositionScreenSpace or Vector2( event.Position.x * 2 - 1 , (event.Position.y * 2 - 1) * -1 )
+ 			
+ 			-- event.PositionScreenSpace = event.Position
+ 
+@@ -258,9 +257,7 @@
+ 			touch.LastTimeStamp = touch.TimeStamp
+ 		end
+ 
+-		-- current Position and time stamp
+-		-- touch.Position2D	= event.Position
+-		touch.Position2D	= event.PositionScreenSpace
++		touch.Position2D	= event.PositionScreenSpace or event.Position2D or (event.Position and Vector2(event.Position.x * 2 - 1, (event.Position.y * 2 - 1) * -1))
+ 		touch.TimeStamp 	= event.TimeStamp
+         touch.Pressure      = event.Pressure
+ 		
