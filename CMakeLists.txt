@@ -75,6 +75,7 @@ set(SOURCES
     src/runtime/lua_sampler.cpp
     src/runtime/preprocessor.cpp
     src/runtime/input_manager.cpp
+    src/runtime/pad_cursor.cpp
     src/runtime/lua_scripts.cpp
     "${EMBEDDED_LUA_CPP}"
     src/runtime/video_player.cpp

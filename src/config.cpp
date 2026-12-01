@@ -65,6 +65,9 @@ void GameConfig::reset_to_defaults() {
     pad_rewind = SDL_CONTROLLER_BUTTON_X;
     pad_back = SDL_CONTROLLER_BUTTON_BACK;
     pad_pause = SDL_CONTROLLER_BUTTON_START;
+    pad_mouse = false;
+    pad_mouse_left_trigger = false;
+    pad_mouse_speed = 100;
 
     diagnostics = false;
     mod_dahaka_lightning = true;
@@ -166,6 +169,9 @@ bool GameConfig::load(const char *path) {
             else if (_stricmp(key, "PadRewind") == 0) pad_rewind = parse_pad_value(val);
             else if (_stricmp(key, "PadBack") == 0) pad_back = parse_pad_value(val);
             else if (_stricmp(key, "PadPause") == 0) pad_pause = parse_pad_value(val);
+            else if (_stricmp(key, "RightStickMouse") == 0) pad_mouse = (atoi(val) != 0);
+            else if (_stricmp(key, "MouseClickTrigger") == 0) pad_mouse_left_trigger = (_stricmp(val, "Left") == 0);
+            else if (_stricmp(key, "MouseSpeed") == 0) pad_mouse_speed = atoi(val);
         } else if (_stricmp(section, "Android") == 0) {
             if (_stricmp(key, "Immersive") == 0) immersive = (atoi(val) != 0);
             if (_stricmp(key, "ShowLauncher") == 0) show_launcher = (atoi(val) != 0);
@@ -193,6 +199,8 @@ bool GameConfig::load(const char *path) {
     if (window_width < 320) window_width = 640;
     if (window_height < 480) window_height = 1136;
     if (target_fps <= 0) target_fps = 60;
+    if (pad_mouse_speed < 25) pad_mouse_speed = 25;
+    if (pad_mouse_speed > 300) pad_mouse_speed = 300;
 
     printf("[Config] Loaded %s (%dx%d, Fullscreen=%d, VSync=%d, FPS=%d)\n",
            path, window_width, window_height, (int)fullscreen, (int)vsync, target_fps);
@@ -240,7 +248,11 @@ bool GameConfig::save(const char *path) const {
     fprintf(f, "PadSlide = %d\n", pad_slide);
     fprintf(f, "PadRewind = %d\n", pad_rewind);
     fprintf(f, "PadBack = %d\n", pad_back);
-    fprintf(f, "PadPause = %d\n\n", pad_pause);
+    fprintf(f, "PadPause = %d\n", pad_pause);
+    fprintf(f, "; PC: 1 = the right stick moves the mouse cursor and a trigger (Right or Left) is the left button; speed in percent (25 .. 300)\n");
+    fprintf(f, "RightStickMouse = %d\n", pad_mouse ? 1 : 0);
+    fprintf(f, "MouseClickTrigger = %s\n", pad_mouse_left_trigger ? "Left" : "Right");
+    fprintf(f, "MouseSpeed = %d\n\n", pad_mouse_speed);
 
     fprintf(f, "[Mods]\n");
     fprintf(f, "; 1 = turn the soft mod on (docs/MODS.md)\n");

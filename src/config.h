@@ -49,6 +49,11 @@ struct GameConfig {
     int pad_back = SDL_CONTROLLER_BUTTON_BACK;
     int pad_pause = SDL_CONTROLLER_BUTTON_START;
 
+    // The game controller as a mouse (PC, src/runtime/pad_cursor.cpp)
+    bool pad_mouse = false;              // the right stick moves the mouse cursor, a trigger clicks
+    bool pad_mouse_left_trigger = false; // which trigger is the left button (false: the right one)
+    int pad_mouse_speed = 100;           // cursor speed in percent (25 .. 300)
+
     // Soft mods: optional changes to the game's progression / content (see docs/MODS.md).  On by default, except the ones marked off.
     bool mod_remove_social = true;    // always on: the social / online features and the buy buttons are taken out of the menus (docs/MODS.md)
     bool lua_profile = false;        // log which scripts the Lua time goes to ([LUAPROF], every 2400 frames); slows the game a little

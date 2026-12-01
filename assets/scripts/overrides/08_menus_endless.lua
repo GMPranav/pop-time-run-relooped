@@ -210,25 +210,14 @@ function __SideRowsTick()
     pcall(settings_clip_tick)
     pcall(cards_return_tick)
     if not remove_facebook() then return end
+    if __DailyBonusTick then pcall(__DailyBonusTick) end
     pcall(keep_energy_full)
     pcall(plus_buttons_tick)
     local side = MainMenuProcess and MainMenuProcess:GetPageByName("SideScreen")
     local menu = side and rawget(side, "SideScreenMenu")
     local content = menu and menu.Content
     if not content then return end
-    pcall(config_button_tick, content)
-    for i = 2, 2 do
-        local names = { side_menu_rows[i].button }
-        for _, n in ipairs(side_menu_rows[i].parts) do names[#names + 1] = n end
-        for _, n in ipairs(names) do
-            local e = content:GetEntity(n)
-            if e then
-                if e.Visible then e.Visible = false end
-                local p = e.Position2D
-                if p and p.x < 500 then e.Position2D = Vector2(p.x + 1000, p.y) end
-            end
-        end
-    end
+    pcall(port_rows_tick, content)
 end
 local function strip_side_menu(content)
     local function move(row, dy)
@@ -245,9 +234,9 @@ local function strip_side_menu(content)
         if not e then error("no entity " .. row.button) end
         slots[i] = e.Position2D.y
     end
-    hide_side_rows(content)
     for i = 3, #side_menu_rows do move(side_menu_rows[i], slots[i - 2] - slots[i]) end
-    config_slot_y = slots[#side_menu_rows - 1]   -- (the place under the last row: the Messages row's button goes there)
+    -- (the two places under the last row: the Messages row's button and the Leaderboards row's go there, see port_rows_tick)
+    config_slot_y, quit_slot_y = slots[#side_menu_rows - 1], slots[#side_menu_rows]
 end
 
 local extras_rows_removed = {

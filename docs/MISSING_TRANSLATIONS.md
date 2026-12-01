@@ -651,6 +651,6 @@ some are placeholders that a translated line replaces, and some belong to screen
 * none
 * wall-runs
 
-Added by the port: "RELOOPED CONFIG" (side menu), and the names "THE LOST SOUL", "THE FOREST SPIRIT", "THE WARRIOR", "THE IMMORTAL" in mission texts.
+Added by the port: "RELOOPED CONFIG" and "QUIT" (side menu), and the names "THE LOST SOUL", "THE FOREST SPIRIT", "THE WARRIOR", "THE IMMORTAL" in mission texts.
 
 Text drawn into pictures was not checked.

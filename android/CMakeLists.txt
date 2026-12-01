@@ -35,7 +35,7 @@ target_include_directories(lua51 PUBLIC "${ROOT}/third_party/lua51/include")
 set(GAME_SOURCES
     src/main.cpp src/config.cpp src/log.cpp src/diagnostics.cpp
     src/runtime/lua_host/lua_host.cpp src/runtime/lua_host/lua_host_natives.cpp src/runtime/lua_host/lua_host_collision.cpp src/runtime/lua_host/lua_host_classsystem.cpp src/runtime/lua_host/lua_host_hud_natives.cpp src/runtime/lua_host/lua_host_loader.cpp src/runtime/lua_host/lua_host_tick.cpp src/runtime/spark2_bridge/spark2_bridge.cpp src/runtime/json_native.cpp src/runtime/lua_sampler.cpp
-    src/runtime/preprocessor.cpp src/runtime/input_manager.cpp
+    src/runtime/preprocessor.cpp src/runtime/input_manager.cpp src/runtime/pad_cursor.cpp
     src/runtime/lua_scripts.cpp src/runtime/video_player.cpp src/runtime/save_store.cpp
     src/audio/audio.cpp
     src/vfs/vfs.cpp src/vfs/csv_parser.cpp

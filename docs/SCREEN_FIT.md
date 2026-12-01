@@ -41,6 +41,7 @@ of half the width.
 * **Weekly Hunt button:** drawn slightly lower than the others of its column.
 * **Quest map:** the Back button goes to the bottom left corner, and the map's sideways bend is scaled so that it looks as on the original screen
   (`bend_quest_map_vertex`, and the quest map shaders in `gl_shaders.cpp`).
+* **Credits:** the Back button goes to the bottom left corner too.
 * **Shop:** its mist and glow are clipped to the box, and the 3D models and click effects of popup pages move down with the popup.
 
 Touches are converted back by the same rules (`Renderer_HudTouchPos`), so a button is pressed where it is drawn.

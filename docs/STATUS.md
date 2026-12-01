@@ -25,7 +25,7 @@
 
 ## Not done
 
-* Game controller sticks (the D-pad and buttons work).
+* Running with the game controller's left stick (the D-pad and buttons work; on Windows the right stick can move the mouse cursor).
 
 ## Engine methods without a real implementation
 

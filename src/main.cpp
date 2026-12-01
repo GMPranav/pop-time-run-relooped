@@ -16,6 +16,7 @@
 #include "gl_shaders.h"
 #include "save_store.h"
 #include "input_manager.h"
+#include "pad_cursor.h"
 #include "audio/audio.h"
 #include "geometry_manager.h"
 #include "skeletal.h"
@@ -540,7 +541,13 @@ int main(int argc, char* argv[]) {
     // so that menus (shop carousel, ...) respond.
     int space_release_frame = 0;
     bool space_tap_down = false;   // space held as a screen tap during the carpet ride
-    auto handle_key = [&space_tap_down](int key) {
+    // A direction the run did not take, as a swipe.  On the quest map and the upright lists Up / Down scroll the way they point (a drag the other way);
+    // elsewhere the swipe keeps the key's direction (the tutorial reads it as a jump or a slide).
+    auto push_swipe = [](InputAction a) {
+        if ((a == InputAction::Up || a == InputAction::Down) && LuaHost_OnUprightListPage()) Input_PushListScroll(a);
+        else Input_PushActionGesture(a);
+    };
+    auto handle_key = [&space_tap_down, &push_swipe](int key) {
         // Carpet ride: the whole screen is the "fly" button; the jump key (space), held, taps the middle of it.
         if (Input_IsFlyKey(key) && LuaHost_IsCarpetRide()) {
             if (!space_tap_down) { space_tap_down = true; Input_PushTouch(0, "Pressed", 0.5f, 0.5f); }
@@ -549,7 +556,7 @@ int main(int argc, char* argv[]) {
         if (Input_IsKey(key, g_config.key_rewind)) { LuaHost_PressRewind(); return; }   // the rewind button of the HUD
         const char* action = Input_ActionName(Input_ActionForKey(key));   // (the bindings of config.ini)
         if (action && LuaHost_HandleGameAction(action)) return;
-        Input_PushKeyGesture(key);
+        push_swipe(Input_ActionForKey(key));
     };
 
     // Game controller: the same actions from the buttons of config.ini (the first controller found is used; plugging one in later works too).
@@ -577,7 +584,7 @@ int main(int argc, char* argv[]) {
         if (button == g_config.pad_rewind) { LuaHost_PressRewind(); return true; }
         const InputAction a = Input_ActionForPadButton(button);
         if (a == InputAction::None) return true;
-        if (!LuaHost_HandleGameAction(Input_ActionName(a))) Input_PushActionGesture(a);
+        if (!LuaHost_HandleGameAction(Input_ActionName(a))) push_swipe(a);
         return true;
     };
     open_first_pad();
@@ -813,6 +820,8 @@ int main(int argc, char* argv[]) {
         if (elapsed_sec > 0.1) elapsed_sec = 0.1;
 
         if (perf_mode) elapsed_sec = 1.0 / 30.0;
+
+        if (!recording) PadCursor_Update(window, pad, (float)elapsed_sec);
 
         Renderer_BeginFrame();
 

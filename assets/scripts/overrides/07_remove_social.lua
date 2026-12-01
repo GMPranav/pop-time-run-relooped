@@ -1,5 +1,5 @@
 -- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
--- The soft mod RemoveFacebook: hidden entities, the side menu's rows and its Relooped Config button, the pages pinned to the window's edges,
+-- The soft mod RemoveFacebook: hidden entities, the side menu's rows and its Relooped Config and Quit buttons, the pages pinned to the window's edges,
 -- the top bar's plus buttons, the settings lists.
 -- SOFT MOD (RemoveFacebook, docs/MODS.md): the Facebook integration is taken out of the menus. The game treats the player
 -- as connected (the save's "FBConnected" statistic is read as present, without writing it), the connect reward is paid
@@ -37,51 +37,61 @@ local side_menu_rows = {   -- top to bottom: the button the row's others follow
     { button = "BlueButtonLong_006", parts = { "DescriptionText_006", "BlueButtonLocked_006", "i_InstanceNode_006" } },
     { button = "BlueButtonLong_003", parts = { "DescriptionText_003", "BlueButtonLocked_003", "i_InstanceNode_003" } },
 }
--- "Relooped Config": the Messages row of the side menu (its own function is gone with the online features) opens the launcher's settings (PC: the launcher
--- program, Android: the app's settings screen); the game ends, the launcher starts it again.  The slide-in animation sets the parts' places on each frame,
--- so the row is put under the last one (and given its text and its tap) every frame.
-config_slot_y = nil
-local function open_launcher()
+-- "Relooped Config" and "Quit": the Messages and Leaderboards rows of the side menu (their own functions are gone with the online features) are put under the
+-- last row.  Relooped Config opens the launcher's settings (PC: the launcher program, Android: the app's settings screen; the game ends, the launcher starts
+-- it again); Quit asks the game's own "Do you want to quit?", as Back does on the main menu.  The slide-in animation sets the parts' places on each frame,
+-- so the two rows are placed (and given their text and their tap) after every frame's update.
+config_slot_y, quit_slot_y = nil, nil
+local function click_sound()
     pcall(function() MessageStation:SendMessage("SoundManager", "OnPlayWorldSFX", "snd_ui_blue_button_click") end)
+end
+local function open_launcher()
+    click_sound()
     local open = rawget(_G, "__Host_OpenLauncher")
     if open then open() end
 end
-local function config_button_tick(content)
-    if not config_slot_y then return end
+local function ask_quit()
+    click_sound()
+    -- the side menu is closed first (its tab's own button), so that none of its rows takes a tap beside the popup
+    local side = MainMenuProcess and MainMenuProcess:GetPageByName("SideScreen")
+    if side and side.IsSideScreenOn then side.SideScreenMenu.Content:GetEntity("MenuButton"):OnButtonReleased() end
+    local main = MainMenuProcess and MainMenuProcess:GetPageByName("MainPage")
+    if main then main:OnHandleBackKey() end
+end
+-- the row with the number `row` (of the layout's entity names) is drawn at the height y, like the last row of the game's own
+local function port_row(content, row, y, text, font_size, action)
     local rb, rt = content:GetEntity("BlueButtonLong_003"), content:GetEntity("DescriptionText_003")
-    local b, t = content:GetEntity("BlueButtonLong_001"), content:GetEntity("DescriptionText_001")
-    if not (rb and rt and b and t) then return end
+    local b, t = content:GetEntity("BlueButtonLong_" .. row), content:GetEntity("DescriptionText_" .. row)
+    if not (y and rb and rt and b and t) then return end
     local visible = rb.Visible and true or false
-    b.Position2D = Vector2(rb.Position2D.x, config_slot_y)
-    t.Position2D = Vector2(rt.Position2D.x, config_slot_y - (rb.Position2D.y - rt.Position2D.y))
+    b.Position2D = Vector2(rb.Position2D.x, y)
+    t.Position2D = Vector2(rt.Position2D.x, y - (rb.Position2D.y - rt.Position2D.y))
     if b.Visible ~= visible then b.Visible = visible end
     if t.Visible ~= visible then t.Visible = visible end
     pcall(function() b.IsEnabled = visible end)
-    if not rawget(b, "__config_ready") then
-        rawset(b, "__config_ready", true)
-        rawset(b, "OnButtonReleased", function(self) open_launcher() end)
+    if not rawget(b, "__port_row_ready") then
+        rawset(b, "__port_row_ready", true)
+        rawset(b, "OnButtonReleased", function(self) action() end)
         pcall(function() t.LineWrap = false end)
-        pcall(function() t.FontSize = 19 end)
-        pcall(function() t:SetText("RELOOPED CONFIG") end)
+        if font_size then pcall(function() t.FontSize = font_size end) end
+        pcall(function() t:SetText(text) end)
     end
-    for _, n in ipairs({ "BlueButtonLocked_001", "NotificationIcon_001", "NotificationText_001" }) do
-        local e = content:GetEntity(n)
+    for _, n in ipairs({ "BlueButtonLocked_", "NotificationIcon_", "NotificationText_" }) do
+        local e = content:GetEntity(n .. row)
         if e and e.Visible then e.Visible = false end
     end
-    local ri, i1 = content:GetEntity("i_InstanceNode_003"), content:GetEntity("i_InstanceNode_001")
-    if ri and i1 then
-        i1.Position2D = Vector2(ri.Position2D.x, config_slot_y + (ri.Position2D.y - rb.Position2D.y))
-        if i1.Visible ~= ri.Visible then i1.Visible = ri.Visible end
+    local ri, i = content:GetEntity("i_InstanceNode_003"), content:GetEntity("i_InstanceNode_" .. row)
+    if ri and i then
+        i.Position2D = Vector2(ri.Position2D.x, y + (ri.Position2D.y - rb.Position2D.y))
+        if i.Visible ~= ri.Visible then i.Visible = ri.Visible end
     end
 end
-local function hide_side_rows(content)   -- Leaderboards (the Messages row becomes the "Relooped Config" button, see config_button_tick)
-    for i = 2, 2 do
-        hide_entities(content, side_menu_rows[i].parts)
-        hide_entities(content, { side_menu_rows[i].button })
-    end
+local function port_rows_tick(content)
+    port_row(content, "001", config_slot_y, "RELOOPED CONFIG", 19, open_launcher)
+    port_row(content, "004", quit_slot_y, "QUIT", nil, ask_quit)
 end
 -- The slide-in animation of the side menu sets the visibility and the absolute position of every part again on each frame, which brings the
--- removed rows back while it runs: they are put away again after every frame's update (called by the host, see LuaHost_Tick).
+-- game's own state of the two rows back while it runs (called by the host, see LuaHost_Tick).
 -- The credits and the fortune cards have their buttons at the bottom edge: while such a page is shown the renderer pins its layer to the
 -- edges of the window like the HUD (touches are mapped back by the same rule).
 local edge_pages = { CreditPage = true, FortuneCardPage = true, MysteryChestPage = true, MysteryPage = true }
@@ -146,7 +156,8 @@ local function edge_pinned_tick()
         if ok and mp and rawget(mp, "IsActive") then on = true end
     end
     local sky = page and (page.PageName == "QuestCompleteGratificationPage" or page.PageName == "QuestFailedGratificationPage" or page.PageName == "HighScoreGratificationPage") or false
-    local sides = pname == "SpiralMissionPage"   -- (the quest map: its Back button goes to the bottom left corner)
+    -- (the quest map and the credits: their Back button goes to the bottom left corner; the value is the layer the button is on)
+    local sides = pname == "SpiralMissionPage" and "CommonLayer" or pname == "CreditPage" and "CommonMiddleLayer" or false
     if on ~= edge_was or sky ~= sky_was or sides ~= sides_was then if on ~= edge_was then print("[EDGE] pinned " .. tostring(on) .. " on " .. tostring(pname)) end edge_was = on; sky_was = sky; sides_was = sides; setter(on, sky, sides) end
 end
 -- The top bar keeps only the gems and the orbs with their counts: the "+" buttons (refill energy, buy gems, buy orbs: shops of real-money

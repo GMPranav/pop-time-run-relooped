@@ -358,6 +358,20 @@ bool LuaHost_InRun() {
     return in_run;
 }
 
+bool LuaHost_OnUprightListPage() {
+    if (!g_lua.L) return false;
+    const int top = lua_gettop(g_lua.L);
+    const char* script = R"LUA(
+        local menu = MainProcess and MainProcess:GetEntity("TagMenuManager")
+        local name = menu and menu.CurrentPage and menu.CurrentPage.PageName
+        -- the quest map, upgrades, achievements, settings
+        return name == "SpiralMissionPage" or name == "ShopPage" or name == "MenuAchievementPage" or name == "MenuOptionsPage"
+    )LUA";
+    const bool upright = luaL_dostring(g_lua.L, script) == 0 && lua_toboolean(g_lua.L, -1) != 0;
+    lua_settop(g_lua.L, top);
+    return upright;
+}
+
 bool LuaHost_IsCarpetRide() {
     if (!g_lua.L) return false;
     const char* script = R"LUA(

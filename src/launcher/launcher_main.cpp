@@ -606,6 +606,13 @@ int main(int argc, char* argv[]) {
                 ImGui::PushTextWrapPos(cx + 270);
                 ImGui::TextDisabled("Gamepad: D-Pad to move, A to jump, B to slide, X to rewind, Start to pause, Back to go back.");
                 ImGui::PopTextWrapPos();
+                ImGui::Checkbox("Right stick moves the mouse cursor", &g_config.pad_mouse);
+                ImGui::BeginDisabled(!g_config.pad_mouse);
+                const char *click_labels[] = { "Right trigger", "Left trigger" };
+                int click_idx = g_config.pad_mouse_left_trigger ? 1 : 0;
+                if (ImGui::Combo("Click with", &click_idx, click_labels, 2)) g_config.pad_mouse_left_trigger = (click_idx == 1);
+                ImGui::SliderInt("Cursor speed", &g_config.pad_mouse_speed, 25, 300, "%d%%", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::EndDisabled();
             } else if (s_settings_tab == 2) {
                 // Soft mods (docs/MODS.md)
                 ImGui::PushTextWrapPos(cx + 270);

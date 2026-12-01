@@ -21,6 +21,6 @@ const char* Input_ActionName(InputAction action);          // "Up", "Down", "Lef
 bool Input_IsFlyKey(int sdl_keycode);                      // the jump key: held on the carpet ride it is the fly button
 bool Input_IsKey(int sdl_keycode, int config_scancode);    // sdl_keycode is the key bound to that scancode
 void Input_PushActionGesture(InputAction action);          // the action as a short swipe on the screen (menus)
-void Input_PushKeyGesture(int key);
+void Input_PushListScroll(InputAction action);             // Up / Down on a page with an upright list (or the quest map): moves the view that way
 const std::vector<NativeTouchEvent>& Input_GetTouchEvents();
 void Input_EndFrame();

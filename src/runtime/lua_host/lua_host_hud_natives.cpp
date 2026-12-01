@@ -14,7 +14,7 @@ int lua_Host_SetBlackCover(lua_State* L) {
 int lua_Host_SetEdgePinned(lua_State* L) {
     Renderer_SetEdgePinned(lua_toboolean(L, 1) != 0);
     Renderer_SetSkyClear(lua_toboolean(L, 2) != 0);
-    Renderer_SetBottomSides(lua_toboolean(L, 3) != 0);
+    Renderer_SetBottomSides(lua_isstring(L, 3) ? lua_tostring(L, 3) : nullptr);
     return 0;
 }
 

@@ -246,7 +246,82 @@ overrides.UpgradeScrollList = function(def)
     end
 end
 
--- Daily Bonus: no friends list (which is what the connect page and the invite button are for), only the player's own row.
+-- Daily Bonus: no friends list (which is what the connect page and the invite button are for).  The player's own row of that list goes too (photo, name
+-- and day, which the heading already tells): its button, with the check mark that is under it once the bonus is collected, stands at the foot of the panel,
+-- between the ornaments (where the invite button was).
+local daily_row = { "ScrollBase", "UsersName_001", "RankText_001", "LeaderBoardScoreText_001" }   -- (its other two parts hold pictures, below)
+local daily_button = { "BlueButton_005", "CompletedIcon_01", "i_InstanceNode_008", "RewardText_001", "CrystalButton_002", "GemButton_001" }
+local DAILY_BUTTON_Y = -0.70   -- from the panel's own place (EndlessPopup), which moves as the panel slides: the line between the foot's ornaments
+-- In the room the row leaves: a collage of the day's reward from the shop's pack pictures, fuller the more it is.  The pictures are small (152 pixels), so
+-- several are put together, each near its own size, instead of one stretched over the room.  { currency, from this amount on, pack numbers: back left,
+-- back right, centre, front left, front right }
+local daily_collages = {
+    { "IGC", 500, "CrystalPackSmall", { 3, 3, 4, 2, 2 } }, { "IGC", 200, "CrystalPackSmall", { 2, 2, 3, 1, 1 } },
+    { "IGC", 150, "CrystalPackSmall", { 1, 1, 2 } }, { "IGC", 0, "CrystalPackSmall", { 1, 1, 1 } },
+    { "PC", 2, "GemPackSmall", { 3, 3, 4, 2, 2 } }, { "PC", 0, "GemPackSmall", { 1, 1, 2 } },
+}
+-- the layout's parts that hold the pictures, back to front (none of them is used by the port: the connect page's and the player's row's)
+local daily_holders = { "InsetPanel", "FacebookIcon", "GemButton_004", "BrownBase_002", "PlayerScoreIcon_003" }
+-- { x, y from the middle of the room, width }, in the panel's units (2 x 2 for its 640 x 1136)
+local daily_slots = {
+    [3] = { { -0.47, 0.07, 0.68 }, { 0.47, 0.07, 0.68 }, { 0, -0.04, 0.9 } },
+    [5] = { { -0.46, 0.13, 0.66 }, { 0.46, 0.13, 0.66 }, { 0, 0, 0.9 }, { -0.46, -0.15, 0.66 }, { 0.46, -0.15, 0.66 } },
+}
+local DAILY_PICTURE_Y = -0.08   -- the middle of the room, from the panel's own place: half way between the heading and the button
+local function daily_collage(content, panel)
+    local manager = MainMenuProcess.DailyBonusManager
+    if not manager then return end
+    local amount, currency = manager:ConvertDayIntoReward(manager.CurrentDay)   -- (nothing on day 0)
+    local collage
+    for _, c in ipairs(daily_collages) do
+        if amount and currency == c[1] and amount >= c[2] then collage = c; break end
+    end
+    local slots, to = collage and daily_slots[#collage[4]], panel.Position2D
+    for i, holder in ipairs(daily_holders) do
+        local picture = content:GetEntity(holder)
+        local slot = slots and slots[i]
+        if picture then
+            if picture.Visible ~= (slot ~= nil) then picture.Visible = slot ~= nil end
+            if slot then
+                local name = collage[3] .. collage[4][i]
+                if picture.Texture ~= name then picture.Texture = name end
+                local w, h = slot[3], slot[3] * 640 / 1136   -- (square on the screen)
+                local size, at = picture.Scale2D, picture.Position2D
+                if math.abs(size.x - w) > 1e-4 or math.abs(size.y - h) > 1e-4 then picture.Scale2D = Vector2(w, h) end
+                local x, y = to.x + slot[1], to.y + DAILY_PICTURE_Y + slot[2]
+                if math.abs(at.x - x) > 1e-4 or math.abs(at.y - y) > 1e-4 then
+                    picture.Position2D = Vector2(x, y)
+                    pcall(picture._UpdateWorldPosition, picture)
+                end
+            end
+        end
+    end
+end
+function __DailyBonusTick()   -- (after every frame's update, see __SideRowsTick: the game places and shows the parts again)
+    local page = MainMenuProcess and MainMenuProcess:GetPageByName("DailyBonusPage")
+    local menu = page and rawget(page, "DailyBonusMenu")
+    local content = menu and menu.Content
+    if not content then return end
+    local panel, button = content:GetEntity("EndlessPopup"), content:GetEntity("BlueButton_005")
+    if not (panel and button) then return end
+    for _, name in ipairs(daily_row) do
+        local e = content:GetEntity(name)
+        if e and e.Visible then e.Visible = false end
+    end
+    daily_collage(content, panel)
+    local from, to = button.Position2D, panel.Position2D
+    local dx, dy = to.x - from.x, to.y + DAILY_BUTTON_Y - from.y
+    if math.abs(dx) < 1e-4 and math.abs(dy) < 1e-4 then return end
+    local parts = {}   -- (all places are read before the first is set: the button's parts hang on it)
+    for _, name in ipairs(daily_button) do
+        local e = content:GetEntity(name)
+        if e then local p = e.Position2D; parts[#parts + 1] = { e, p.x + dx, p.y + dy } end
+    end
+    for _, part in ipairs(parts) do
+        part[1].Position2D = Vector2(part[2], part[3])
+        pcall(part[1]._UpdateWorldPosition, part[1])
+    end
+end
 overrides.DailyBonusPage = function(def)
     local orig_hide, orig_status = def.HideFriendsList, def.OnCheckInternetStatus
     def.HideFriendsList = function(self, ...)   -- called when the list is "not available": the connect page
@@ -256,7 +331,7 @@ overrides.DailyBonusPage = function(def)
         for _, e in ipairs({ self._inviteBtn, self._inviteTxt }) do
             if e then hide_entity(e) end
         end
-        hide_entities(self.DailyBonusMenu.Content, { "BrownBase", "FacebookLeaderboardText", "InsetPanel" })   -- "collect bonus from friends" and the empty bar of the list
+        hide_entities(self.DailyBonusMenu.Content, { "BrownBase", "FacebookLeaderboardText" })   -- "collect bonus from friends" (InsetPanel: see daily_collage)
         return r
     end
     def.OnCheckInternetStatus = function(self, ...)   -- offline would reset the list to "not connected"

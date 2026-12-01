@@ -60,8 +60,6 @@ const char* Input_ActionName(InputAction action) {
 
 bool Input_IsFlyKey(int key) { return Input_IsKey(key, g_config.key_jump); }
 
-void Input_PushKeyGesture(int key) { Input_PushActionGesture(Input_ActionForKey(key)); }
-
 void Input_PushActionGesture(InputAction action) {
     double now = (double)SDL_GetTicks() * 0.001;
     // Map actions to directional swipes in normalized [0, 1] coordinates
@@ -86,6 +84,16 @@ void Input_PushActionGesture(InputAction action) {
         s_delayed.push_back({ 2, { 0, "Moved",   0.50f, 0.50f, 0.0 } });
         s_delayed.push_back({ 4, { 0, "Released",0.535f, 0.50f, 0.0 } });
     }
+}
+
+void Input_PushListScroll(InputAction action) {
+    if (action != InputAction::Up && action != InputAction::Down) return;
+    // The finger drags the list, so it goes against the arrow.  The drag stays in the lower half of the screen: every upright list reaches there
+    // (the achievements one starts below its header, and ignores a finger that leaves it).
+    const float from = action == InputAction::Up ? 0.55f : 0.75f, to = action == InputAction::Up ? 0.75f : 0.55f;
+    s_pending_events.push_back({ 0, "Pressed", 0.5f, from, (double)SDL_GetTicks() * 0.001 });
+    s_delayed.push_back({ 2, { 0, "Moved",    0.5f, (from + to) * 0.5f, 0.0 } });
+    s_delayed.push_back({ 4, { 0, "Released", 0.5f, to, 0.0 } });
 }
 
 const std::vector<NativeTouchEvent>& Input_GetTouchEvents() {

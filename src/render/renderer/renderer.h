@@ -34,7 +34,7 @@ void Renderer_HudTouchPos(const char* visibility_flag, float x, float y, float& 
 float Renderer_HudExtraDropZ(float z, float half_h);   // the extra drop of the Weekly Hunt button's click effect (z: where the effect is placed, before the shift)
 float Renderer_HudMapZ(float dz, float half_h);   // a HUD widget's height over the layer's centre -> where it is drawn (fit mode)
 void Renderer_SetSkyClear(bool on);     // the area the 3D scene does not cover (the quest complete scene on a tall window) is cleared to sky blue
-void Renderer_SetBottomSides(bool on);   // the quest map's page: its Back button goes to the bottom left corner
+void Renderer_SetBottomSides(const char* layer);   // the quest map, the credits: the Back button on that layer goes to the bottom left corner (null: none)
 void Renderer_SetBlackCover(bool on);    // the whole frame is drawn black (a page hop the player should not see)
 void Renderer_SetEdgePinned(bool on);   // the layer of the pages (credits, fortune cards) is pinned like the HUD
 float Renderer_HudExtra();   // the window's extra height over the game's box, in units of the box's half height (0: none)

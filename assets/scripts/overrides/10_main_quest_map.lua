@@ -75,7 +75,6 @@ overrides.SideScreen = function(def)
         local reuse = self._SideHiddenCached and self.SideScreenMenu
         self._SideHiddenCached = false
         local r1, r2 = orig_show(self, ...)
-        if reuse and remove_facebook() then guarded("side menu", hide_side_rows, self.SideScreenMenu.Content) end
         if reuse and self.IsSideScreenOn then
             -- a freshly built tab starts closed
             pcall(function() self._menuPanel:PlayAnimation("SideTabGoAnim") end)

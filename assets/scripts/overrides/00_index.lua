@@ -22,6 +22,7 @@
 -- languages                 MainMenuProcess, TextManager, LocalizationManager, PopCommonToggleButton, LanguageSettings, PopLanguageSettingsButton, UpgradeBase (English save
 -- names), the Mission* and Quest* title classes, AchievementShopScrollList, MenuAchievementPage, UpgradeScrollList and MainPage (long texts) (12_localisation.lua)
 -- screen fit                the *_tick helpers for the pages pinned to the window's edges, scissor_rings, multiplier_fit_tick
+-- credits                   PoPCredits (the port's team is shown before the game's, 13_credits.lua)
 --
 -- Notes on overrides that have no comment in the Lua source:
 -- PopCharacterScrollList, PopDimensionScrollList   use the scissor guard defined above them (guard_scissor).

@@ -32,18 +32,18 @@ void GameBox(int& x, int& y, int& w, int& h) {
 void Renderer_SetEdgePinned(bool on) { g_render.edge_pinned = on; }
 void Renderer_SetBlackCover(bool on) { g_render.black_cover = on; }
 void Renderer_SetSkyClear(bool on) { g_render.sky_clear = on; }
-// The quest map's page has only a Back button at the bottom: its layer (CommonLayer) anchors the bottom band sideways, like the run's HUD (the Back
-// button goes to the bottom left corner of the window); the main menu's bottom buttons stay at the centre.
+// The quest map's page and the credits have only a Back button at the bottom: its layer (CommonLayer, CommonMiddleLayer) anchors the bottom band sideways,
+// like the run's HUD (the Back button goes to the bottom left corner of the window); the main menu's bottom buttons stay at the centre.
 // The quest complete / failed scene's backdrop is a flat picture in the 3D scene: where it ends on a wide window (its corners in clip space, from the
 // draw of the sprite) the sides are faded to black
-static bool s_bottom_sides = false;
+static std::string s_bottom_sides;   // the layer whose bottom band goes to the sides ("": none)
 // A popup that lives in a HUD layer (the quit dialog, the run's pause popup) stays where it is: its place over the layer's centre, in half sizes (x0, x1, z0, z1),
 // per layer, for its touches and click effects
-void Renderer_SetBottomSides(bool on) { s_bottom_sides = on; }
+void Renderer_SetBottomSides(const char* layer) { s_bottom_sides = layer ? layer : ""; }
 // (whether the bottom band of a HUD layer stays at the centre when the window is wider than the box)
 bool CentreBottom(const char* flag) {
     if (!flag) return true;
-    return std::strcmp(flag, "GamePage") != 0 && !(s_bottom_sides && std::strcmp(flag, "CommonLayer") == 0);
+    return std::strcmp(flag, "GamePage") != 0 && s_bottom_sides != flag;
 }
 bool Renderer_IsHudLayer(const char* flag) {
     return flag && (std::strcmp(flag, "GamePage") == 0 || std::strcmp(flag, "CommonLayer") == 0 || std::strcmp(flag, "TopPopuplayer") == 0 ||

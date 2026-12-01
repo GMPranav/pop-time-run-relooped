@@ -350,7 +350,7 @@ The port includes a dedicated Persian Gold themed configuration utility:
   - Anti-aliasing (MSAA) for the 3D scene: off, 2x, 4x (default) or 8x.
   - Render resolution: draws the 3D scene at 75% to 200% of the window size (above 100% is supersampling); menus are unaffected.
   - Fill the window: for windows that are taller or wider than the game's 9:16, the 3D scene fills the window (the width of the view stays the game's on tall windows). The menus keep their 9:16 shape in the middle, except the always-visible HUD (resource bar, the main menu's buttons, the in-run HUD), which is pinned to the window's top and bottom edges, and the dimming behind popups, which covers the whole window. Default on Android.
-- **Controls tab**: the keys for jump, slide, left, right, rewind and pause, saved in `config.ini` (see *Controls* below). `W A S D` and the arrow keys always work as well.
+- **Controls tab**: the keys for jump, slide, left, right, rewind and pause, and the option to move the mouse cursor with a game controller, saved in `config.ini` (see *Controls* below). `W A S D` and the arrow keys always work as well.
 
 ---
 
@@ -369,16 +369,18 @@ The keys and game controller buttons are the ones of `config.ini` (set in the la
 | **Pause (during a run)** | `P` | `Start` | the pause button |
 | **Fly (the carpet ride)** | hold the jump key (`Space`) | hold `A` | hold the screen |
 
-During a run the keys drive the Prince natively (they call the same `OnSwipeUp/Down/Left/Right` handlers of the game's `ControllerListener` that touch swipes use, so there is no input lag). In menus keys become short touch swipes, e.g. `A`/`D` scroll the shop one character.
+During a run the keys drive the Prince natively (they call the same `OnSwipeUp/Down/Left/Right` handlers of the game's `ControllerListener` that touch swipes use, so there is no input lag). In menus keys become short touch swipes, e.g. `A`/`D` scroll the shop one character. On the quest map and in the upgrades, achievements and settings lists, up moves up and down moves down.
 
-The launcher's "Controls" tab changes the keys of the `[Keyboard]` section of `config.ini` (`KeyJump`, `KeySlide`, `KeyLeft`, `KeyRight`, `KeyRewind`, `KeyPause`); the game controller buttons are the `[Gamepad]` entries (`PadJump`, `PadSlide` ...), edited by hand. `W A S D` and the arrow keys stay active next to a rebound key. The first game controller found is used (also one plugged in later). The rewind key presses the rewind button of the HUD (what it does is the game's own: nothing when the rewind is not available, the revive page while it is cooling down). The controller's sticks are not read.
+The launcher's "Controls" tab changes the keys of the `[Keyboard]` section of `config.ini` (`KeyJump`, `KeySlide`, `KeyLeft`, `KeyRight`, `KeyRewind`, `KeyPause`); the game controller buttons are the `[Gamepad]` entries (`PadJump`, `PadSlide` ...), edited by hand. `W A S D` and the arrow keys stay active next to a rebound key. The first game controller found is used (also one plugged in later). The rewind key presses the rewind button of the HUD (what it does is the game's own: nothing when the rewind is not available, the revive page while it is cooling down).
+
+**Controller as a mouse (Windows, off by default):** with **Right stick moves the mouse cursor** ticked in the Controls tab, the right stick moves the cursor and the right trigger is the left mouse button, so the on-screen buttons can be used without a mouse; hold the trigger and move the stick to drag a list. The tab also chooses the left trigger instead and sets the cursor speed (`RightStickMouse`, `MouseClickTrigger = Right` or `Left`, and `MouseSpeed` in percent under `[Gamepad]`). The left stick is not read.
 
 ---
 
 ## Current status
 
 The game is playable on Windows and Android: menus, shop, quest runs, the 3D scenes, animation and sound. The physics is a simplified replacement of the
-original engine, there are no online features or purchases, and game controller sticks are not supported. Details: [docs/STATUS.md](docs/STATUS.md).
+original engine, there are no online features or purchases, and the game controller's left stick is not used. Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Developer / Debug Options
 
