@@ -1509,7 +1509,8 @@ static void DrawMesh(SceneFrame& f, CameraPass& p, const MeshRenderInfo& m, int 
             auto cb = hud_anchor.find("CombatBanner");
             if (cb != hud_anchor.end()) { anchor = cb->second; anchored = true; icon_label = true; auto ax = hud_anchor_x.find("CombatBanner"); if (ax != hud_anchor_x.end()) anchor_x = ax->second; }
         }
-        if (!anchored && m.is_font && !g_render.popup_ramp && m.parent_id != "Perfect") {   // (the "PERFECT STREAK" label stays where it is: it took the kill streak icon, the banner or nothing for its icon as these came and went, and jumped between them)   // a label hangs right below its icon (not in a popup: its texts stay with the panel)
+        const bool on_popup = popup_hull.on && m.px >= popup_hull.x0 - 0.05f && m.px <= popup_hull.x1 + 0.05f && m.pz >= popup_hull.z0 - 0.05f && m.pz <= popup_hull.z1 + 0.05f;
+        if (!anchored && m.is_font && !g_render.popup_ramp && !on_popup && m.parent_id != "Perfect") {   // (the "PERFECT STREAK" label stays where it is: it took the kill streak icon, the banner or nothing for its icon as these came and went, and jumped between them)   // a label hangs right below its icon (not in a popup: its texts stay with the panel)
             float best = 0.6f;
             for (const auto& ic : hud_icons) {
                 const float dz = ic.z - m.pz;
@@ -1527,7 +1528,7 @@ static void DrawMesh(SceneFrame& f, CameraPass& p, const MeshRenderInfo& m, int 
         const float half_w = cam.ortho_w * 0.5f;
         const float axrel = anchor_x - cam.px;
         const bool top_bar_count = cam.flag != "GamePage" && ybox > 0.85f && (IsTopBarCount(m.entity_id) || (m.is_font && IsTopBarCount(m.parent_id)));
-        const bool in_popup = popup_hull.on && !icon_label && m.px >= popup_hull.x0 - 0.05f && m.px <= popup_hull.x1 + 0.05f && m.pz >= popup_hull.z0 - 0.05f && m.pz <= popup_hull.z1 + 0.05f;
+        const bool in_popup = on_popup && !icon_label;
         const float dx = top_bar_count ? HudExtraX() * half_w                      // the top bar's counts: the right edge, as a group
                        : in_popup ? 0.0f                                           // a popup's parts stay together
                                   : (HudMapX(axrel / half_w, ybox, CentreBottom(cam.flag.c_str())) - axrel / half_w) * half_w;

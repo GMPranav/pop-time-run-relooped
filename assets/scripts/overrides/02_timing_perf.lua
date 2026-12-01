@@ -1,4 +1,4 @@
--- Class overrides, part 2 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The coin pool (one matrix per coin), the time manager's slow motion scale, the sword trails.
 -- The coins are drawn by a pool that gives the shader one matrix per coin: the camera matrix times a translation, worked out every frame.  The original builds a
 -- vector, a translation matrix, the product and a matrix object for each coin (with the orb magnet, 200 coins and more: a quarter of the Lua time on the phone).

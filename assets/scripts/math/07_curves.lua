@@ -1,4 +1,4 @@
--- Engine math types, part 7 of 7: The curves: Curve2D, HermiteCurve, SampledCurve.
+-- Engine math types: The curves: Curve2D, HermiteCurve, SampledCurve.
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 -- Curves
 local Curve2D_mt = {}

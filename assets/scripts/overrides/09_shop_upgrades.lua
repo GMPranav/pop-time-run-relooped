@@ -1,4 +1,4 @@
--- Class overrides, part 9 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- Power-ups, the characters' names, the fortune cards' energy cards, the upgrade list and bars, the crystal treasury, the mini shop, the daily bonus,
 -- the share buttons of the run end screens, the reward for connecting.
 -- The quest collectibles (petals, totems, keys) are made one fifth bigger when a power-up is initialised (Scale = Scale + Scale * 0.2): when an entity

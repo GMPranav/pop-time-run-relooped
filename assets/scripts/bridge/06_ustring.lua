@@ -1,4 +1,4 @@
--- Engine globals the port provides, part 6 of 6: UString: unicode strings with per-character access.
+-- Engine globals the port provides: UString: unicode strings with per-character access.
 -- (the files of this folder are joined and run as one chunk, "engine/bridge": they share their local variables)
 -- UString Unicode Metatable
 local UString_mt = {}

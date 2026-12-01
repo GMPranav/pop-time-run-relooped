@@ -1,4 +1,4 @@
--- Engine math types, part 2 of 7: Vector3.
+-- Engine math types: Vector3.
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 local Vector3_mt = {}
 Vector3_mt.__index = function(t, k)

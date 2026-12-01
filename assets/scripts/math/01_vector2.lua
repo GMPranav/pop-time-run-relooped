@@ -2,7 +2,7 @@
 -- A 'local' declared in one file is visible in the files after it (and counts toward the chunk's limit of 200 locals); a global is a global of the whole game.
 -- Name a new local so that it does not hide one of an earlier file.
 --
--- Engine math types, part 1 of 7: Vector2 (constructor, metatable, the unit vectors).
+-- Engine math types: Vector2 (constructor, metatable, the unit vectors).
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 
 -- Complete Spark2 Math Types & Metatables

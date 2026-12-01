@@ -1,4 +1,4 @@
--- Class overrides, part 4 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The soft mod UnlockAllSkins (every skin and weapon from the start, no invite requirement, no energy weapons) and the neutral bend of the shop weapons.
 -- SOFT MOD (UnlockAllSkins, docs/MODS.md): every character skin and every weapon is available from the start.  A skin is held back by
 -- three things: the shop's "bought" flags (kept in the save), the journey table's lock flag (a level to reach) and the

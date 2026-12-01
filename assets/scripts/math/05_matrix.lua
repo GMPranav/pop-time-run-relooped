@@ -1,4 +1,4 @@
--- Engine math types, part 5 of 7: Matrix.
+-- Engine math types: Matrix.
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 local Matrix_mt = {}
 Matrix_mt.__index = function(t, k)

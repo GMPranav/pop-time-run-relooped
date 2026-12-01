@@ -1,4 +1,4 @@
--- Engine globals the port provides, part 4 of 6: LuaSave_*: the save-game database, persisted through __Save_Read / __Save_Write (copy, serialise, load, flush).
+-- Engine globals the port provides: LuaSave_*: the save-game database, persisted through __Save_Read / __Save_Write (copy, serialise, load, flush).
 -- (the files of this folder are joined and run as one chunk, "engine/bridge": they share their local variables)
 -- ---------------------------------------------------------------------------
 -- LuaSave_*: the save-game database.

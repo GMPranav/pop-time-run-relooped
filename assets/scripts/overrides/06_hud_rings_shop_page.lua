@@ -1,4 +1,4 @@
--- Class overrides, part 6 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The cooldown rings of the power-up and rewind buttons (scissor_rings) and the Upgrades page that keeps its content.
 -- The circular cooldown rings of the power-up / rewind buttons are half discs that rotate behind a rectangular
 -- "GeneralMask" (the masked entity's Mask property); the device clips the ring to that rectangle natively, here

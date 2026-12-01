@@ -1,4 +1,4 @@
--- Class overrides, part 8 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The Endless popups, the Facebook loader, the endless run's clean-up ticks, the multiplier fit, and the Extra, Options and Achievements pages.
 -- The Endless Run popup keeps only the score, the multiplier and PLAY: the leaderboard (the Worldwide / Friends tabs, the box with its header and the
 -- "connecting" loader) and the SHARE / INVITE buttons need online services this port does not have.  The page switches parts on again when the

@@ -1,4 +1,4 @@
--- Engine globals the port provides, part 3 of 6: The Spark2 version and diagnostics, the Timer subsystem (Timer_*), ResourcesLoading.
+-- Engine globals the port provides: The Spark2 version and diagnostics, the Timer subsystem (Timer_*), ResourcesLoading.
 -- (the files of this folder are joined and run as one chunk, "engine/bridge": they share their local variables)
 -- Spark2 Version & Diagnostics
 function LuaSpark2_GetVersion() return "2.0.5" end

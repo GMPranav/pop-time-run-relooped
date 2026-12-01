@@ -8,7 +8,7 @@
 --
 -- Each entry: ClassName -> function(def), where `def` is the table the script passes to Class().
 --
--- Index of the overrides (each one is explained above it in the Lua, which is split into the class_overrides_*.cpp parts joined in this order):
+-- Index of the overrides (each one is explained above it, in the file of this folder that holds it):
 -- text, lists, cinematics   PopCommonFontText, PopCharacterScrollList, PopDimensionScrollList, PoPCinematicLoader, GameProcess
 -- less Lua per frame        CoinPoolManager (one matrix per coin), LocalizationManager, MainMenuProcess and SpiralMissionPage (the connection status),
 -- Spartikles / EditableSpartikles, and the pages that keep their Flash content: CharactersShopUpPage, ShopPage,
@@ -19,6 +19,8 @@
 -- FacebookLoading, the side menu / top bar helpers (RemoveSocial), WeeklyHuntManager and the Fortune Hunt pages (Weekly Hunt),
 -- ParkourSweetSpot (QuestSweetSpotRings), the global __CarpetFollowFeet (CarpetFollowsFeet, 11_run_effects.lua)
 -- kill streak, quest map    VFXManager and GamePage (the kill streak effects and label), QuestMapNode (the player's marker)
+-- languages                 MainMenuProcess, TextManager, LocalizationManager, PopCommonToggleButton, LanguageSettings, PopLanguageSettingsButton, UpgradeBase (English save
+-- names), the Mission* and Quest* title classes, AchievementShopScrollList, MenuAchievementPage, UpgradeScrollList and MainPage (long texts) (12_localisation.lua)
 -- screen fit                the *_tick helpers for the pages pinned to the window's edges, scissor_rings, multiplier_fit_tick
 --
 -- Notes on overrides that have no comment in the Lua source:

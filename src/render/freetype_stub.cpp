@@ -1,5 +1,7 @@
-// Text: the port's stand-in for the engine's FreeType module (the Lua table NativeFreetypeManager).  Fonts are baked with stb_truetype into glyph
-// atlases (with the outline the game's text classes ask for), and a text becomes a mesh with its texture (cached).
+// Text: the port's stand-in for the engine's FreeType module (the Lua table NativeFreetypeManager).  A font at a size has a glyph atlas (with the outline
+// the game's text classes ask for), and a text becomes a mesh with its texture (cached).  A character is drawn into the atlas with stb_truetype when a
+// text first uses it (drawing all of a language's several hundred at once stalled the pages of Chinese, Japanese and Korean); a character the asked
+// font lacks is taken from another font.
 
 #include "freetype_stub.h"
 #include "log.h"
@@ -23,6 +25,8 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
+#include <set>
 #include <fstream>
 #include <iostream>
 #include <algorithm>
@@ -32,6 +36,7 @@
 // stroker used FontOutlineThickness = 2 for every outlined PoP text class.
 static constexpr int kOutlinePx = 2;
 
+struct FontFile;
 struct BakedFont {
     std::string font_name;
     float font_size = 20.0f;
@@ -46,10 +51,48 @@ struct BakedFont {
     float line_gap = 0.0f;
     float line_height = 20.0f;
     float baseline = 16.0f;
+    const FontFile* primary = nullptr;
+    int shelf_x = 0, shelf_y = 0, shelf_h = 0;   // where the next glyph goes: left to right in rows
+    std::unordered_set<int> unavailable;         // in no font, or no room: not looked for again
+    std::unordered_set<int> asked;   // the language's characters beyond the Latin ones that the atlas was made large enough for
+    unsigned charset_version = 0;    // the character set it was last checked against
 };
 
 static std::unordered_map<std::string, BakedFont> s_fonts;
-static std::unordered_map<std::string, std::vector<uint8_t>> s_ttf_data_cache;
+// A font file, read once; ok is false when it could not be read or is no font.
+struct FontFile {
+    std::vector<uint8_t> data;
+    stbtt_fontinfo info{};
+    bool ok = false;
+    bool false_cyrillic = false;   // the game's Latin fonts: Albertus has accented Latin letters at the places of the Cyrillic ones
+    bool wide_accents = false;     // the Chinese fonts: their accented Latin letters are as wide as a Chinese character ("Portugu ê s")
+    bool has(int cp) const {
+        if ((false_cyrillic && cp >= 0x400 && cp < 0x530) || (wide_accents && cp >= 0xC0 && cp < 0x250)) return false;
+        return stbtt_FindGlyphIndex(&info, cp) != 0;
+    }
+};
+static std::unordered_map<std::string, FontFile> s_font_files;
+static std::set<int> s_charset;          // the current language's characters beyond Latin-1
+static unsigned s_charset_version = 1;
+static int s_bake_counter = 0;
+
+// (UTF-8 to code points; a broken sequence gives whatever its bytes say, it only ends up as a character no font has)
+static std::vector<int> decode_utf8(const std::string& text) {
+    std::vector<int> cps;
+    size_t i = 0;
+    while (i < text.size()) {
+        unsigned char c = (unsigned char)text[i];
+        int cp = c;
+        int extra = 0;
+        if (c >= 0xF0) { cp = c & 0x07; extra = 3; }
+        else if (c >= 0xE0) { cp = c & 0x0F; extra = 2; }
+        else if (c >= 0xC0) { cp = c & 0x1F; extra = 1; }
+        ++i;
+        for (int e = 0; e < extra && i < text.size(); ++e, ++i) cp = (cp << 6) | ((unsigned char)text[i] & 0x3F);
+        cps.push_back(cp);
+    }
+    return cps;
+}
 
 struct CachedTextMesh {
     std::string mesh_name;
@@ -86,13 +129,146 @@ static bool find_font_file(const std::string& name, std::string& out_path) {
     return false;
 }
 
-static const BakedFont* get_or_load_font(const std::string& font_name, float font_size) {
+static const FontFile& font_file(const std::string& path) {
+    auto it = s_font_files.find(path);
+    if (it != s_font_files.end()) return it->second;
+    FontFile& file = s_font_files[path];
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
+    if (!f.is_open()) return file;
+    const std::streamsize sz = f.tellg();
+    if (sz <= 0) return file;
+    f.seekg(0, std::ios::beg);
+    file.data.resize(static_cast<size_t>(sz));
+    f.read(reinterpret_cast<char*>(file.data.data()), sz);
+    const int offset = stbtt_GetFontOffsetForIndex(file.data.data(), 0);   // (a .ttc collection: its first font)
+    file.ok = offset >= 0 && stbtt_InitFont(&file.info, file.data.data(), offset) != 0;
+    file.false_cyrillic = path.find("Albertus_Medium") != std::string::npos || path.find("albr85w") != std::string::npos;
+    file.wide_accents = path.find("DFPGB") != std::string::npos || path.find("DFGB") != std::string::npos;
+    return file;
+}
+
+// Where a character comes from when the asked font lacks it, in this order: the game's fonts, then one of the system's for what none of them has
+// (a character of the Japanese text is in no font of the game).  Null past the last one.
+static const FontFile* fallback_font(size_t index) {
+    static const char* const game_fonts[] = { "Albertus_Medium", "HelveticaLTStd-Roman", "zh_DFPGB_Y9", "ja_DF-MaruMojiRD-W7", "NotoSansKR-Bold",
+                                              "DFGB_H7", "MD_Gasung_M" };
+    static const char* const system_fonts[] = { "C:/Windows/Fonts/meiryob.ttc", "C:/Windows/Fonts/msgothic.ttc",
+                                                "/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/DroidSansFallback.ttf" };
+    constexpr size_t n_game = sizeof(game_fonts) / sizeof(game_fonts[0]), n_system = sizeof(system_fonts) / sizeof(system_fonts[0]);
+    static const FontFile none;
+    if (index >= n_game + n_system) return nullptr;
+    if (index >= n_game) return &font_file(system_fonts[index - n_game]);
+    std::string path;
+    if (!VFS_FindFile(std::string(game_fonts[index]) + ".ttf", path) && !VFS_FindFile(std::string(game_fonts[index]) + ".otf", path)) return &none;
+    return &font_file(path);
+}
+
+// The first font that has the character: the atlas's own, then the fallbacks.
+static const FontFile* source_of(const FontFile& primary, int cp) {
+    if (primary.has(cp)) return &primary;
+    for (size_t i = 0; const FontFile* other = fallback_font(i); ++i)
+        if (other->ok && other->has(cp)) return other;
+    return nullptr;
+}
+
+// Draws into the atlas those of the characters that it does not hold yet: the glyph and its outline mask (the fill widened by kOutlinePx with a soft
+// edge), each into its texture.
+static void add_glyphs(BakedFont& font, const std::vector<int>& cps) {
+    constexpr int R = kOutlinePx, kGap = kOutlinePx * 2 + 1;   // (between two glyphs)
+    constexpr int M = R + 1;                                    // (how far around a glyph is uploaded: its outline and what filtering reads)
+    struct Tap { int dx, dy; float w; };
+    static const std::vector<Tap> taps = [] {
+        std::vector<Tap> t;
+        for (int dy = -R; dy <= R; ++dy) {
+            for (int dx = -R; dx <= R; ++dx) {
+                const float w = (float)R + 0.5f - std::sqrt((float)(dx * dx + dy * dy));
+                if (w > 0.0f) t.push_back({ dx, dy, std::min(w, 1.0f) });
+            }
+        }
+        return t;
+    }();
+    std::vector<unsigned char> fill, outline, rgba;
+    for (int cp : cps) {
+        if (cp < 32 || font.glyphs.count(cp) || font.unavailable.count(cp)) continue;
+        const FontFile* src = source_of(*font.primary, cp);
+        if (!src) { font.unavailable.insert(cp); continue; }
+        SlowScope slow_scope("font", font.font_name + " glyph");
+        // FreeType's FT_Set_Pixel_Sizes() sizes the *em square*; the em-based scale matches the original text metrics.
+        const float scale = stbtt_ScaleForMappingEmToPixels(&src->info, font.font_size);
+        const int glyph = stbtt_FindGlyphIndex(&src->info, cp);
+        int advance = 0, bearing = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        stbtt_GetGlyphHMetrics(&src->info, glyph, &advance, &bearing);
+        stbtt_GetGlyphBitmapBox(&src->info, glyph, scale, scale, &x0, &y0, &x1, &y1);
+        const int w = x1 - x0, h = y1 - y0;
+        stbtt_packedchar pc{};
+        pc.xadvance = advance * scale;
+        if (w > 0 && h > 0) {
+            if (font.shelf_x + w + 2 * kGap > font.tex_w) {
+                font.shelf_x = 0;
+                font.shelf_y += font.shelf_h;
+                font.shelf_h = 0;
+            }
+            if (w + 2 * kGap > font.tex_w || font.shelf_y + h + 2 * kGap > font.tex_h) {
+                std::cerr << "[FONT] No room in the atlas of " << font.font_name << " " << font.font_size << " for character " << cp << std::endl;
+                font.unavailable.insert(cp);
+                continue;
+            }
+            const int px = font.shelf_x + kGap, py = font.shelf_y + kGap;
+            font.shelf_x += w + kGap;
+            font.shelf_h = std::max(font.shelf_h, h + kGap);
+
+            const int rw = w + 2 * M, rh = h + 2 * M;
+            fill.assign((size_t)rw * rh, 0);
+            stbtt_MakeGlyphBitmap(&src->info, fill.data() + (size_t)M * rw + M, w, h, rw, scale, scale, glyph);
+            outline = fill;
+            // every covered pixel is spread over its neighbourhood
+            for (int y = M; y < M + h; ++y) {
+                for (int x = M; x < M + w; ++x) {
+                    const int a = fill[(size_t)y * rw + x];
+                    if (!a) continue;
+                    for (const Tap& t : taps) {
+                        unsigned char& o = outline[(size_t)(y + t.dy) * rw + (x + t.dx)];
+                        const int v = (int)(a * t.w);
+                        if (v > o) o = (unsigned char)v;
+                    }
+                }
+            }
+            auto upload = [&](GLuint id, const std::vector<unsigned char>& alpha) {
+                rgba.assign((size_t)rw * rh * 4, 255);
+                for (size_t i = 0; i < (size_t)rw * rh; ++i) rgba[i * 4 + 3] = alpha[i];
+                glBindTexture(GL_TEXTURE_2D, id);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, px - M, py - M, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+            };
+            upload(font.gl_tex_id, fill);
+            upload(font.gl_outer_tex_id, outline);
+
+            pc.x0 = (unsigned short)px;
+            pc.y0 = (unsigned short)py;
+            pc.x1 = (unsigned short)(px + w);
+            pc.y1 = (unsigned short)(py + h);
+            pc.xoff = (float)x0;
+            pc.yoff = (float)y0;
+            pc.xoff2 = (float)x1;
+            pc.yoff2 = (float)y1;
+        }
+        font.glyphs[cp] = pc;
+    }
+}
+
+static BakedFont* get_or_load_font(const std::string& font_name, float font_size) {
     SlowScope slow_scope("font", font_name + " " + std::to_string((int)font_size));
     if (font_size <= 0.0f) font_size = 20.0f;
     std::string key = font_name + "_" + std::to_string((int)font_size);
     auto it = s_fonts.find(key);
     if (it != s_fonts.end()) {
-        return &it->second;
+        BakedFont& have = it->second;
+        if (have.charset_version == s_charset_version) return &have;
+        // The language changed: the atlas stays if it was made large enough for all the characters wanted now, otherwise a new one is begun.  (The old
+        // textures stay: the meshes made with them still use them.)
+        if (std::all_of(s_charset.begin(), s_charset.end(), [&](int cp) { return have.asked.count(cp) != 0; })) {
+            have.charset_version = s_charset_version;
+            return &have;
+        }
     }
 
     std::string font_path;
@@ -101,129 +277,53 @@ static const BakedFont* get_or_load_font(const std::string& font_name, float fon
         return nullptr;
     }
 
-    if (s_ttf_data_cache.find(font_path) == s_ttf_data_cache.end()) {
-        std::ifstream f(font_path, std::ios::binary | std::ios::ate);
-        if (!f.is_open()) {
-            std::cerr << "[FONT] Failed to open font: " << font_path << std::endl;
-            return nullptr;
-        }
-        std::streamsize sz = f.tellg();
-        f.seekg(0, std::ios::beg);
-        std::vector<uint8_t> data(static_cast<size_t>(sz));
-        f.read(reinterpret_cast<char*>(data.data()), sz);
-        s_ttf_data_cache[font_path] = std::move(data);
+    const FontFile& primary = font_file(font_path);
+    if (!primary.ok) {
+        std::cerr << "[FONT] Failed to read font: " << font_path << std::endl;
+        return nullptr;
     }
-    const auto& ttf_data = s_ttf_data_cache[font_path];
 
     BakedFont bf;
     bf.font_name = font_name;
     bf.font_size = font_size;
 
-    // FreeType's FT_Set_Pixel_Sizes() sizes the *em square*; stb's
-    // ScaleForPixelHeight() sizes ascent-descent instead, which renders glyphs
-    // ~25% smaller than the original.  Pack with a negative size so stb uses the
-    // em-based scale, matching the original text metrics.
-    stbtt_fontinfo fi;
-    const bool have_info = stbtt_InitFont(&fi, ttf_data.data(), 0) != 0;
-    if (have_info) {
+    bf.primary = &primary;
+    {
         int a = 0, d = 0, lg = 0;
-        stbtt_GetFontVMetrics(&fi, &a, &d, &lg);
-        float scale = stbtt_ScaleForMappingEmToPixels(&fi, font_size);
+        stbtt_GetFontVMetrics(&primary.info, &a, &d, &lg);
+        const float scale = stbtt_ScaleForMappingEmToPixels(&primary.info, font_size);
         bf.ascent = a * scale;
         bf.descent = d * scale;
         bf.line_gap = lg * scale;
         bf.line_height = (a - d + lg) * scale;
         bf.baseline = bf.ascent;
-    } else {
-        bf.line_height = font_size * 1.2f;
-        bf.baseline = font_size * 0.8f;
-        bf.ascent = font_size * 0.8f;
-        bf.descent = -font_size * 0.2f;
+    }
+    // The Russian and the Korean font place their letters high and low in the line (the labels are laid out for the Latin one: Korean names lay on
+    // the bar below them): their letters are centred where the Latin font's capitals are, in a line of its height.  (In em: line, baseline.)
+    static const struct { const char* name; float line, baseline; } placed[] = { { "HelveticaLTStd-Roman", 1.233f, 0.958f }, { "MD_Gasung_M", 1.233f, 0.968f } };
+    for (const auto& p : placed) {
+        if (font_name != p.name) continue;
+        bf.line_height = p.line * font_size;
+        bf.ascent = bf.baseline = p.baseline * font_size;
+        bf.line_gap = 0.0f;
     }
 
-    // Basic Latin, Latin-1 supplement and a few typographic symbols used by
-    // the English UI strings (curly quotes, ellipsis, TM, euro).
-    struct CpRange { int first; int count; };
-    static const CpRange kRanges[] = {
-        { 32, 95 }, { 160, 96 }, { 0x0152, 2 }, { 0x2013, 2 }, { 0x2018, 8 },
-        { 0x2026, 1 }, { 0x20AC, 1 }, { 0x2122, 1 },
-    };
-    constexpr int kNumRanges = (int)(sizeof(kRanges) / sizeof(kRanges[0]));
-
+    // The atlas is a square with room for the Latin characters and all of the language's, so that it never has to grow while texts use it (their
+    // meshes hold places as fractions of its size).  (A Latin cell is narrower than a Chinese one.)
+    const size_t n_wide = (size_t)std::count_if(s_charset.begin(), s_charset.end(), [](int cp) { return cp >= 0x1100; });
+    const size_t n_narrow = 200 + s_charset.size() - n_wide;
+    const float wide = 0.95f * font_size + 5.5f;
+    const float area = (float)n_narrow * (0.65f * font_size + 5.5f) * (font_size + 5.5f) + (float)n_wide * wide * wide;
     int tex_w = font_size > 28.0f ? 1024 : 512;
-    std::vector<unsigned char> alpha_bitmap;
-    std::vector<std::vector<stbtt_packedchar>> packed(kNumRanges);
-    bool packed_ok = false;
-    for (; tex_w <= 4096 && !packed_ok; tex_w *= 2) {
-        alpha_bitmap.assign((size_t)tex_w * tex_w, 0);
-        stbtt_pack_context pc;
-        if (!stbtt_PackBegin(&pc, alpha_bitmap.data(), tex_w, tex_w, 0, kOutlinePx * 2 + 1, nullptr)) break;
-        std::vector<stbtt_pack_range> ranges(kNumRanges);
-        for (int r = 0; r < kNumRanges; ++r) {
-            packed[r].assign(kRanges[r].count, stbtt_packedchar{});
-            ranges[r].font_size = -font_size; // negative => em height in pixels
-            ranges[r].first_unicode_codepoint_in_range = kRanges[r].first;
-            ranges[r].array_of_unicode_codepoints = nullptr;
-            ranges[r].num_chars = kRanges[r].count;
-            ranges[r].chardata_for_range = packed[r].data();
-        }
-        packed_ok = stbtt_PackFontRanges(&pc, ttf_data.data(), 0, ranges.data(), kNumRanges) != 0;
-        stbtt_PackEnd(&pc);
-    }
-    if (!packed_ok) {
-        std::cerr << "[FONT] Failed to pack glyph atlas for: " << font_name << " " << font_size << std::endl;
-        return nullptr;
-    }
-    tex_w /= 2; // loop post-increment
+    while (tex_w < 4096 && (float)tex_w * tex_w < 1.08f * area) tex_w *= 2;
     const int tex_h = tex_w;
     bf.tex_w = tex_w;
     bf.tex_h = tex_h;
+    bf.asked.insert(s_charset.begin(), s_charset.end());
+    bf.charset_version = s_charset_version;
 
-    for (int r = 0; r < kNumRanges; ++r) {
-        for (int i = 0; i < kRanges[r].count; ++i) {
-            const stbtt_packedchar& pcb = packed[r][i];
-            if (pcb.x1 > pcb.x0 || pcb.xadvance > 0.0f) bf.glyphs[kRanges[r].first + i] = pcb;
-        }
-    }
-
-    // Outer mask: glyph fill dilated by kOutlinePx with a soft edge.  Every covered pixel is spread over its
-    // neighbourhood (the atlas is mostly empty, so this is far cheaper than gathering for every pixel).
-    std::vector<unsigned char> outer_bitmap(alpha_bitmap);
-    {
-        const int R = kOutlinePx;
-        struct Tap { int dx, dy; float w; };
-        std::vector<Tap> taps;
-        for (int dy = -R; dy <= R; ++dy) {
-            for (int dx = -R; dx <= R; ++dx) {
-                float w = (float)R + 0.5f - std::sqrt((float)(dx * dx + dy * dy));
-                if (w <= 0.0f) continue;
-                if (w > 1.0f) w = 1.0f;
-                taps.push_back({ dx, dy, w });
-            }
-        }
-        for (int y = 0; y < tex_h; ++y) {
-            for (int x = 0; x < tex_w; ++x) {
-                const int a = alpha_bitmap[(size_t)y * tex_w + x];
-                if (!a) continue;
-                for (const Tap& t : taps) {
-                    const int yy = y + t.dy, xx = x + t.dx;
-                    if (yy < 0 || yy >= tex_h || xx < 0 || xx >= tex_w) continue;
-                    const int v = (int)(a * t.w);
-                    unsigned char& o = outer_bitmap[(size_t)yy * tex_w + xx];
-                    if (v > o) o = (unsigned char)v;
-                }
-            }
-        }
-    }
-
-    auto upload_alpha = [&](const std::vector<unsigned char>& alpha) {
-        std::vector<unsigned char> rgba((size_t)tex_w * tex_h * 4);
-        for (size_t i = 0; i < (size_t)tex_w * tex_h; ++i) {
-            rgba[i * 4 + 0] = 255;
-            rgba[i * 4 + 1] = 255;
-            rgba[i * 4 + 2] = 255;
-            rgba[i * 4 + 3] = alpha[i];
-        }
+    // (left unfilled: only what add_glyphs uploads is ever read)
+    auto empty_texture = [&]() {
         GLuint id = 0;
         glGenTextures(1, &id);
         glBindTexture(GL_TEXTURE_2D, id);
@@ -231,17 +331,17 @@ static const BakedFont* get_or_load_font(const std::string& font_name, float fon
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tex_w, tex_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tex_w, tex_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         return id;
     };
-    bf.gl_tex_id = upload_alpha(alpha_bitmap);
-    bf.gl_outer_tex_id = upload_alpha(outer_bitmap);
+    bf.gl_tex_id = empty_texture();
+    bf.gl_outer_tex_id = empty_texture();
 
-    bf.tex_name = "FontTexture_" + font_name + "_" + std::to_string((int)font_size);
+    bf.tex_name = "FontTexture_" + font_name + "_" + std::to_string((int)font_size) + "_" + std::to_string(++s_bake_counter);
     TextureManager_Register(bf.tex_name, bf.gl_tex_id, tex_w, tex_h);
     TextureManager_Register(bf.tex_name + "_outer", bf.gl_outer_tex_id, tex_w, tex_h);
 
-    if (Log_Verbose()) std::cout << "[FONT] Loaded & baked font '" << font_name << "' (" << (int)font_size
+    if (Log_Verbose()) std::cout << "[FONT] New atlas for font '" << font_name << "' (" << (int)font_size
               << "px, atlas " << tex_w << "x" << tex_h << ") -> GL ID " << bf.gl_tex_id << std::endl;
 
     s_fonts[key] = std::move(bf);
@@ -313,6 +413,32 @@ static std::string extract_lua_string(lua_State* L, int idx) {
         }
     }
     return "";
+}
+
+// Whether a line may end between two characters that no space separates: next to a Chinese or Japanese character, but not before closing punctuation,
+// small kana and the like, and not after an opening bracket.
+static bool may_break_between(int before, int after) {
+    auto ideographic = [](int c) { return (c >= 0x3000 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFF60); };
+    if (!ideographic(before) && !ideographic(after)) return false;
+    static const std::unordered_set<int> never_first = { 0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF01, 0xFF1F, 0xFF1A, 0xFF1B, 0xFF09, 0x300D, 0x300F, 0x3011, 0x300B,
+        0x3009, 0x30FC, 0x2026, 0x30FB, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087, 0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30C3,
+        0x30E3, 0x30E5, 0x30E7, 0x3005, ',', '.', '!', '?', ':', ';', ')', '%' };
+    static const std::unordered_set<int> never_last = { 0xFF08, 0x300C, 0x300E, 0x3010, 0x300A, 0x3008, '(' };
+    return never_first.count(after) == 0 && never_last.count(before) == 0;
+}
+
+// Host_SetFontCharacters(text): the characters beyond the Latin ones that the atlases need room for from now on (any text that contains them all).
+static int l_SetFontCharacters(lua_State* L) {
+    size_t len = 0;
+    const char* text = luaL_checklstring(L, 1, &len);
+    std::set<int> wanted;
+    for (int cp : decode_utf8(std::string(text, len)))
+        if (cp > 0xFF) wanted.insert(cp);
+    if (wanted != s_charset) {
+        s_charset.swap(wanted);
+        ++s_charset_version;
+    }
+    return 0;
 }
 
 static int l_GetTextMesh(lua_State* L) {
@@ -457,8 +583,17 @@ static int l_GetTextMesh(lua_State* L) {
         lua_pop(L, 1);
     }
 
-    // Check mesh cache
-    std::string ckey = std::string(fontName) + "_" + std::to_string((int)fontSize) + "_" + text + "_" + h_align + "_" + (normalized_space ? "1" : "0") +
+    BakedFont* font = get_or_load_font(fontName, fontSize);
+    if (!font) {
+        lua_pushstring(L, "");
+        push_vec2_zero(L);
+        push_vec2_zero(L);
+        lua_pushnumber(L, 0);
+        return 4;
+    }
+
+    // Check mesh cache (a mesh holds places in one atlas: its name is part of the key)
+    std::string ckey = font->tex_name + "_" + text + "_" + h_align + "_" + (normalized_space ? "1" : "0") +
                        (line_wrap ? "_w" + std::to_string((int)max_area_w) : std::string()) +
                        "_a" + std::to_string((int)max_area_w) + "x" + std::to_string((int)max_area_h) + v_align + "#" + style_key;
     auto it = s_mesh_cache.find(ckey);
@@ -470,31 +605,9 @@ static int l_GetTextMesh(lua_State* L) {
         return 4;
     }
 
-    const BakedFont* font = get_or_load_font(fontName, fontSize);
-    if (!font) {
-        lua_pushstring(L, "");
-        push_vec2_zero(L);
-        push_vec2_zero(L);
-        lua_pushnumber(L, 0);
-        return 4;
-    }
-
-    // Decode UTF-8 into codepoints
-    std::vector<int> cps;
-    {
-        size_t i = 0;
-        while (i < text.size()) {
-            unsigned char c = (unsigned char)text[i];
-            int cp = c;
-            int extra = 0;
-            if (c >= 0xF0) { cp = c & 0x07; extra = 3; }
-            else if (c >= 0xE0) { cp = c & 0x0F; extra = 2; }
-            else if (c >= 0xC0) { cp = c & 0x1F; extra = 1; }
-            ++i;
-            for (int e = 0; e < extra && i < text.size(); ++e, ++i) cp = (cp << 6) | ((unsigned char)text[i] & 0x3F);
-            cps.push_back(cp);
-        }
-    }
+    const std::vector<int> cps = decode_utf8(text);
+    add_glyphs(*font, { ' ' });   // (wrapping measures it, whether the text has one or not)
+    add_glyphs(*font, cps);
 
     auto glyph_advance = [&](int cp) -> float {
         auto g = font->glyphs.find(cp);
@@ -525,10 +638,11 @@ static int l_GetTextMesh(lua_State* L) {
             }
             std::vector<int> cur;
             std::vector<int> word;
+            bool spaced = false;   // (a space stood before the word: it goes back in when the word joins the line)
             auto flush_word = [&]() {
                 if (word.empty()) return;
                 std::vector<int> trial = cur;
-                if (!trial.empty()) trial.push_back(' ');
+                if (!trial.empty() && spaced) trial.push_back(' ');
                 trial.insert(trial.end(), word.begin(), word.end());
                 if (!cur.empty() && measure(trial) > wrap_w) {
                     lines.push_back(std::move(cur));
@@ -539,8 +653,10 @@ static int l_GetTextMesh(lua_State* L) {
                 word.clear();
             };
             for (int cp : para) {
-                if (cp == ' ') flush_word();
-                else word.push_back(cp);
+                if (cp == ' ') { flush_word(); spaced = true; continue; }
+                // Chinese and Japanese are written without spaces: a line may also end between two characters
+                if (!word.empty() && may_break_between(word.back(), cp)) { flush_word(); spaced = false; }
+                word.push_back(cp);
             }
             flush_word();
             lines.push_back(std::move(cur));
@@ -661,6 +777,7 @@ static int l_GetTextMesh(lua_State* L) {
 }
 
 void FreetypeStub_Register(lua_State* L) {
+    lua_register(L, "Host_SetFontCharacters", l_SetFontCharacters);
     lua_getglobal(L, "NativeFreetypeManager");
     if (!lua_istable(L, -1)) {
         lua_pop(L, 1);

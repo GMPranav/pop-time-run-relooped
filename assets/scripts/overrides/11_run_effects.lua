@@ -1,6 +1,6 @@
--- Class overrides, part 11 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The kill streak label and effects, the render manager, the particle classes, the time guard, the [SECTIONS] diagnostics, and the wrapper of Class()
--- that applies all the overrides above.
+-- that applies the overrides.
 -- The "PERFECT STREAK" label plays for about two and a half seconds, but the kill streak's sword (with its flame and the counts) is taken away when the combat
 -- ends, which is a moment after the last kill: the sword and the flame were gone long before the label.  While the label plays the hide waits, and it is done
 -- when the label is over.  (A new streak that starts meanwhile cancels the wait: its Show replaces the hide.)

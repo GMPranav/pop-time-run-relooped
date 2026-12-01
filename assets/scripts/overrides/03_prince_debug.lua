@@ -1,4 +1,4 @@
--- Class overrides, part 3 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The --log-anims reports of the Prince and his attacks, the weapon animation fix (weapons play the matching clip), TIMERUN_PHASES.
 -- Developer aid (--log-anims): where the Prince and an enemy are, and the boxes that touched, when they collide.
 overrides.Prince = function(def)

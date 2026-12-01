@@ -1,4 +1,4 @@
--- Class overrides, part 10 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The main page and its side tab, the connection status, the localization, building the kept pages ahead, the quest map (its nodes, the
 -- sweet spot rings: QuestSweetSpotRings), the quest retry.
 -- The main page and its side tab are rebuilt from their Flash layouts every time the player comes back to the main menu

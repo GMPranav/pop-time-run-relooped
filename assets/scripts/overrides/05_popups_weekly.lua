@@ -1,4 +1,4 @@
--- Class overrides, part 5 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- Fixes of the settings loader, the analytics tracker and the reward screens, the rewind bar, the character shop panel, the friction and mission popups,
 -- the Weekly Hunt (its week, artefacts and button) and the fortune cards' ray cast.
 -- A preset / settings file the loader cannot give content for (the parser returns an empty table where the device returns

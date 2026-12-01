@@ -1,4 +1,4 @@
--- Engine globals the port provides, part 5 of 6: MaterialResources and GeometryResources: the materials and meshes the scripts register.
+-- Engine globals the port provides: MaterialResources and GeometryResources: the materials and meshes the scripts register.
 -- (the files of this folder are joined and run as one chunk, "engine/bridge": they share their local variables)
 -- MaterialResources
 local s_shader_materials = {}

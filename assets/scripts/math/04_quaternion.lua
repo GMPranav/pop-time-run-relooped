@@ -1,4 +1,4 @@
--- Engine math types, part 4 of 7: Quaternion: Quaternion(w, x, y, z) is w first; the internal constructor is x, y, z, w.
+-- Engine math types: Quaternion: Quaternion(w, x, y, z) is w first; the internal constructor is x, y, z, w.
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 local Quaternion_mt = {}
 Quaternion_mt.__index = function(t, k)

@@ -1,4 +1,4 @@
--- Engine globals the port provides, part 2 of 6: Math constants and helpers, the resource and FileAccess stubs (with the path cache), JSONParser.
+-- Engine globals the port provides: Math constants and helpers, the resource and FileAccess stubs (with the path cache), JSONParser.
 -- (the files of this folder are joined and run as one chunk, "engine/bridge": they share their local variables)
 -- Math constants & helpers
 Pi = math.pi

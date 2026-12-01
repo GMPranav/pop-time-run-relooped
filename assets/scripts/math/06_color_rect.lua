@@ -1,4 +1,4 @@
--- Engine math types, part 6 of 7: Color and Rect.
+-- Engine math types: Color and Rect.
 -- (the files of this folder are joined and run as one chunk, "engine/math": they share their local variables)
 local Color_mt = {}
 Color_mt.__index = function(t, k)

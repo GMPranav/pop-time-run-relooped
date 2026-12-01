@@ -1,4 +1,4 @@
--- Class overrides, part 1 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The helpers (`after`) and the small fixes: text elements, the shop's scroll lists, the cinematic camera, the weapon shop's back button.
 
 local overrides = {}

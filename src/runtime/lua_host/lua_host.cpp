@@ -10,7 +10,7 @@
 //   lua_host_hud_natives.cpp  the screen-fit natives (black cover, edge pinning, HUD extra height and touch positions)
 //   lua_host_loader.cpp       script loading and the host's init Lua
 //   lua_host_tick.cpp         LuaHost_TickBody: one tick of the game
-// The boot script of LuaHost_BootGame is assets/scripts/boot (three files, run as one chunk by LuaScripts_Do); so are the physics, the Edge animation and the class overrides (assets/scripts).
+// The boot script of LuaHost_BootGame is assets/scripts/boot (its files run as one chunk by LuaScripts_Do); so are the physics, the Edge animation and the class overrides (assets/scripts).
 
 #include "lua_host.h"
 #include <SDL.h>

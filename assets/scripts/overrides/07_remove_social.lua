@@ -1,4 +1,4 @@
--- Class overrides, part 7 of 11 (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
+-- Class overrides (the files of this folder are joined and run as one chunk, "engine/overrides"; the index is 00_index.lua):
 -- The soft mod RemoveFacebook: hidden entities, the side menu's rows and its Relooped Config button, the pages pinned to the window's edges,
 -- the top bar's plus buttons, the settings lists.
 -- SOFT MOD (RemoveFacebook, docs/MODS.md): the Facebook integration is taken out of the menus. The game treats the player
