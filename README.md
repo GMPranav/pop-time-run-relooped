@@ -369,7 +369,7 @@ The keys and game controller buttons are the ones of `config.ini` (set in the la
 | **Pause (during a run)** | `P` | `Start` | the pause button |
 | **Fly (the carpet ride)** | hold the jump key (`Space`) | hold `A` | hold the screen |
 
-During a run the keys drive the Prince natively (they call the same `OnSwipeUp/Down/Left/Right` handlers of the game's `ControllerListener` that touch swipes use, so there is no input lag). In menus keys become short touch swipes, e.g. `A`/`D` scroll the shop one character. On the quest map and in the upgrades, achievements and settings lists, up moves up and down moves down.
+During a run the keys drive the Prince natively (they call the same `OnSwipeUp/Down/Left/Right` handlers of the game's `ControllerListener` that touch swipes use, so there is no input lag). In menus keys become short touch swipes, e.g. `A`/`D` scroll the shop one character. On the quest map and in the upgrades and achievements lists, up moves up and down moves down.
 
 The launcher's "Controls" tab changes the keys of the `[Keyboard]` section of `config.ini` (`KeyJump`, `KeySlide`, `KeyLeft`, `KeyRight`, `KeyRewind`, `KeyPause`); the game controller buttons are the `[Gamepad]` entries (`PadJump`, `PadSlide` ...), edited by hand. `W A S D` and the arrow keys stay active next to a rebound key. The first game controller found is used (also one plugged in later). The rewind key presses the rewind button of the HUD (what it does is the game's own: nothing when the rewind is not available, the revive page while it is cooling down).
 

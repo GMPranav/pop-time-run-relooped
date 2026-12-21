@@ -564,7 +564,11 @@ int main(int argc, char* argv[]) {
     auto open_first_pad = [&pad]() {
         if (pad) return;
         for (int i = 0; i < SDL_NumJoysticks(); ++i) {
-            if (!SDL_IsGameController(i)) continue;
+            if (!SDL_IsGameController(i)) {   // (said in the log: for a report of a controller that does nothing)
+                const char* name = SDL_JoystickNameForIndex(i);
+                std::cout << "[INPUT] not used, no game controller mapping for: " << (name ? name : "?") << std::endl;
+                continue;
+            }
             pad = SDL_GameControllerOpen(i);
             if (pad) { std::cout << "[INPUT] game controller: " << SDL_GameControllerName(pad) << std::endl; break; }
         }
@@ -588,6 +592,7 @@ int main(int argc, char* argv[]) {
         return true;
     };
     open_first_pad();
+    std::cout << "[INPUT] right stick moves the mouse cursor: " << (g_config.pad_mouse ? "on" : "off (launcher, Controls tab)") << std::endl;
 
     while (running) {
 

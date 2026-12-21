@@ -265,7 +265,8 @@ local function time_guard_tick()
             tm.GlobalTimeMultiplier = 1
         end
     end
-    if page ~= "GamePage" then return end
+    -- (the page of a weekly hunt run is FortuneHuntHUDPage, not GamePage)
+    if page ~= "GamePage" and page ~= "FortuneHuntHUDPage" then return end
     time_guard.ticks = time_guard.ticks + 1
     if rawget(tm, "_Rewinding") then time_guard.slow = 0; return end
     local av = rawget(game, "Avatar")

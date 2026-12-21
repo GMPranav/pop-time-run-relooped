@@ -131,6 +131,13 @@ rawset(_G, "__IdlePrewarm", function()
         idle_frames = 0
         return
     end
+    -- (not while the side menu or a popup is open: building a page puts the dimming behind them out, as the step's StopBlur does for the page's own)
+    local side = mm:GetPageByName("SideScreen")
+    local ok, popup = pcall(function() return mm.PopUpsHandler and mm.PopUpsHandler:GetPopupDisplayed() end)
+    if (side and side.IsSideScreenOn) or (ok and popup) then
+        idle_frames = 0
+        return
+    end
     idle_frames = idle_frames + 1
     if idle_frames < 180 then return end
     idle_frames = 0

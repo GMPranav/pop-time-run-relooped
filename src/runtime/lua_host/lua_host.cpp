@@ -290,10 +290,12 @@ bool LuaHost_HandleGameAction(const char* action) {
                 local game = mm and mm.Game
                 local prince = game and game.Avatar
                 if not prince or prince.IsDestroyed then return false end
-                -- not while a menu page / popup is in front of the run (the weekly hunt's own run page is FortuneHuntHUDPage, the page of a run is GamePage)
+                -- not while a menu page / popup is in front of the run (the page of a run is GamePage; the weekly hunt has FortuneHuntHUDPage, and the
+                -- credits, which are a run too, CreditPage)
                 local menu = MainProcess and MainProcess:GetEntity("TagMenuManager")
                 local page = menu and menu.CurrentPage
-                if page and page.PageName and page.PageName ~= "GamePage" and page.PageName ~= "FortuneHuntHUDPage" and page.PageName ~= "HUDCommon" and page.PageName ~= "" then return false end
+                local name = page and page.PageName
+                if name and name ~= "GamePage" and name ~= "FortuneHuntHUDPage" and name ~= "CreditPage" and name ~= "HUDCommon" and name ~= "" then return false end
                 -- Normally the Prince listens for the swipes; in the sequences that take over the run (the alt
                 -- dimension's straight-down fall, the vertical and jetpack sequences) the sequence does.
                 local target = prince
@@ -364,8 +366,8 @@ bool LuaHost_OnUprightListPage() {
     const char* script = R"LUA(
         local menu = MainProcess and MainProcess:GetEntity("TagMenuManager")
         local name = menu and menu.CurrentPage and menu.CurrentPage.PageName
-        -- the quest map, upgrades, achievements, settings
-        return name == "SpiralMissionPage" or name == "ShopPage" or name == "MenuAchievementPage" or name == "MenuOptionsPage"
+        -- the quest map, upgrades, achievements
+        return name == "SpiralMissionPage" or name == "ShopPage" or name == "MenuAchievementPage"
     )LUA";
     const bool upright = luaL_dostring(g_lua.L, script) == 0 && lua_toboolean(g_lua.L, -1) != 0;
     lua_settop(g_lua.L, top);

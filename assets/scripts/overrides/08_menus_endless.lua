@@ -195,7 +195,17 @@ local function multiplier_fit_tick()
         t.Text = txt
     end
 end
+-- The settings list does not scroll: its three rows all fit, and the engine's list stays wherever a drag leaves it (a click that slips a little left the
+-- Language row cut off at the top).  The engine's own switch blocks it; it is set after every update, because a press on a list that has just been
+-- reset (ResetPositions) takes the block off again.  The rows' buttons take their taps themselves.
+local function settings_lock_tick()
+    local menu = MainProcess and MainProcess:GetEntity("TagMenuManager")
+    local page = menu and menu.CurrentPage
+    local list = page and page.PageName == "MenuOptionsPage" and rawget(page, "ScrollList")
+    if list and remove_facebook() then list.BlockScroll, list.ResetPositions = true, false end
+end
 function __SideRowsTick()
+    pcall(settings_lock_tick)
     pcall(edge_pinned_tick)   -- (also keeps __last_page_name)
     pcall(multiplier_fit_tick)
     if __StreakLabelTick then pcall(__StreakLabelTick) end
@@ -211,6 +221,7 @@ function __SideRowsTick()
     pcall(cards_return_tick)
     if not remove_facebook() then return end
     if __DailyBonusTick then pcall(__DailyBonusTick) end
+    if __SettingsToggleTick then pcall(__SettingsToggleTick) end
     pcall(keep_energy_full)
     pcall(plus_buttons_tick)
     local side = MainMenuProcess and MainMenuProcess:GetPageByName("SideScreen")
