@@ -263,6 +263,29 @@ end
 -- Retry does nothing for quests whose data has no IncreaseSpeedFactor: the quest class falls back to `false`, and
 -- ChangeSpeedIncreaseFactor then adds the retry step to that boolean and aborts.  A quest without a factor starts at 0.
 overrides.QuestManager = function(def)
+    -- The quest table ends with a placeholder (quest 100: no world, no play list: the map says "coming soon" after quest 99).  Finishing 99 counted on to
+    -- 100, which the map showed as a quest and which could be started, and a 101 after that: every update then failed in IsCurrentQuest (no touch, no pause,
+    -- no rewind) and the saved number stopped the next start on the splash screen (SetSavedQuestID).  The number stays at the last quest that has a world
+    -- (the map's marker has nowhere to advance to), in the save as well: a save that holds a larger one is read back as that quest.
+    local function clamp(self)
+        local queue = self.QuestQueue
+        local last = queue and #queue or 0
+        while last > 0 and not (queue[last] and queue[last]._StartDim) do last = last - 1 end
+        local id = tonumber(self.CurrentQuestID)
+        if last > 0 and id and id > last then
+            print(string.format("[QUEST] quest %d has no world: stays at %d", id, last))
+            self.CurrentQuestID = last
+        end
+    end
+    for _, name in ipairs({ "SaveQuestID", "SetSavedQuestID" }) do
+        local f = def[name]
+        if f then
+            def[name] = function(self, ...)
+                clamp(self)
+                return f(self, ...)
+            end
+        end
+    end
     local orig = def.ChangeSpeedIncreaseFactor
     if not orig then return end
     def.ChangeSpeedIncreaseFactor = function(self, ...)
